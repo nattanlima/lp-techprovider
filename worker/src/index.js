@@ -87,12 +87,12 @@ async function tratarLead(request, env, ctx) {
     .bind(checkoutUrl || "", leadId)
     .run();
 
-  // E-mails e Pixel não podem segurar o redirect do comprador.
+  // Nada disso pode segurar o redirect do comprador.
   ctx.waitUntil(
     Promise.allSettled([
       enviarEmailBoasVindas(env, { nome, email, checkoutUrl }),
       agendarRegua(env, { leadId, nome, email, checkoutUrl }),
-      eventoMeta(env, "InitiateCheckout", { email, telefone, eventId: `ic_${leadId}`, ip }),
+      notificarInterno(env, { leadId, nome, email, telefone, utm, checkoutUrl }),
     ])
   );
 
@@ -217,15 +217,7 @@ async function liberarAcesso(env, { lead, pagamento, tipo }) {
   await Promise.allSettled([
     cancelarRegua(env, lead.id),
     enviarEmailAcesso(env, lead),
-    eventoMeta(env, "Purchase", {
-      email: lead.email,
-      telefone: lead.telefone,
-      // Dedup do Meta olha event_name + event_id. Fixo por pagamento para o
-      // caso de o evento ser reentregue.
-      eventId: `purchase_${pagamento.id || lead.id}`,
-      valor: Number(pagamento.value) || 997.9,
-      ip: lead.ip,
-    }),
+    notificarVenda(env, { lead, pagamento }),
   ]);
 
   console.log(`acesso liberado: ${lead.email} (${tipo})`);
@@ -390,42 +382,69 @@ async function cancelarRegua(env, leadId) {
   }
 }
 
-/* ----------------------------------------------------------------- meta ---- */
+/* ------------------------------------------------------------ notificação ---- */
 
-const sha256 = async (valor) => {
-  if (!valor) return undefined;
-  const dados = new TextEncoder().encode(String(valor).trim().toLowerCase());
-  const hash = await crypto.subtle.digest("SHA-256", dados);
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
-};
+// Cópia interna de cada lead. Sem isso, quem preenche o formulário e não compra
+// existiria só no D1 — e ninguém abre banco de dados para lembrar de um cliente.
+// Na caixa de entrada, dá para responder na hora.
+const INTERNO = "nattan.lima@prismeapp.com.br";
 
-async function eventoMeta(env, nome, { email, telefone, eventId, valor, ip }) {
-  if (!env.META_PIXEL_ID || !env.META_CAPI_TOKEN) return;
+const escapar = (v) =>
+  String(v ?? "—").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
 
-  // Telefone em E.164 sem o "+", com 55 na frente. fbp e fbc nunca são hasheados.
-  const fone = telefone ? String(telefone).replace(/\D/g, "") : "";
-  const foneE164 = fone && !fone.startsWith("55") ? `55${fone}` : fone;
+function notificarInterno(env, { leadId, nome, email, telefone, utm, checkoutUrl }) {
+  const fone = String(telefone || "").replace(/\D/g, "");
+  const wa = fone ? `https://wa.me/${fone.startsWith("55") ? fone : `55${fone}`}` : null;
 
-  await fetch(`https://graph.facebook.com/v21.0/${env.META_PIXEL_ID}/events`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      access_token: env.META_CAPI_TOKEN,
-      data: [
-        {
-          event_name: nome,
-          event_time: Math.floor(Date.now() / 1000),
-          event_id: eventId,
-          action_source: "website",
-          event_source_url: "https://techprovider.prismeapp.com.br/",
-          user_data: {
-            em: await sha256(email),
-            ph: foneE164 ? await sha256(foneE164) : undefined,
-            client_ip_address: ip || undefined,
-          },
-          custom_data: valor ? { currency: "BRL", value: valor } : undefined,
-        },
-      ],
-    }),
-  }).catch((e) => console.error("capi", e.message));
+  return resend(
+    env,
+    "/emails",
+    {
+      from: REMETENTE,
+      to: INTERNO,
+      reply_to: email,
+      subject: `Novo lead: ${nome || email}`,
+      html: `<!doctype html><html lang="pt-BR"><body style="font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1a1917">
+        <h2 style="margin:0 0 16px">Novo lead na Formação Tech Provider</h2>
+        <table cellpadding="6" style="border-collapse:collapse;font-size:14px">
+          <tr><td><strong>Nome</strong></td><td>${escapar(nome)}</td></tr>
+          <tr><td><strong>E-mail</strong></td><td><a href="mailto:${escapar(email)}">${escapar(email)}</a></td></tr>
+          <tr><td><strong>WhatsApp</strong></td><td>${wa ? `<a href="${escapar(wa)}">${escapar(telefone)}</a>` : "—"}</td></tr>
+          <tr><td><strong>Origem</strong></td><td>${escapar(utm) || "direto"}</td></tr>
+          <tr><td><strong>Checkout</strong></td><td>${checkoutUrl ? `<a href="${escapar(checkoutUrl)}">abrir</a>` : "—"}</td></tr>
+          <tr><td><strong>ID</strong></td><td>${escapar(leadId)}</td></tr>
+        </table>
+        <p style="color:#6b6862;font-size:13px;margin-top:20px">
+          Ainda não comprou. Se não converter, o follow-up automático sai em 1h, 24h e 72h.<br>
+          Responder este e-mail fala direto com o lead.
+        </p>
+      </body></html>`,
+    },
+    // Uma notificação por lead, mesmo se a requisição for repetida.
+    `lead-interno/${leadId}`
+  );
+}
+
+function notificarVenda(env, { lead, pagamento }) {
+  return resend(
+    env,
+    "/emails",
+    {
+      from: REMETENTE,
+      to: INTERNO,
+      subject: `VENDA: ${lead.nome || lead.email}`,
+      html: `<!doctype html><html lang="pt-BR"><body style="font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1a1917">
+        <h2 style="margin:0 0 16px">Venda confirmada</h2>
+        <table cellpadding="6" style="border-collapse:collapse;font-size:14px">
+          <tr><td><strong>Aluno</strong></td><td>${escapar(lead.nome)}</td></tr>
+          <tr><td><strong>E-mail</strong></td><td>${escapar(lead.email)}</td></tr>
+          <tr><td><strong>WhatsApp</strong></td><td>${escapar(lead.telefone)}</td></tr>
+          <tr><td><strong>Valor</strong></td><td>R$ ${escapar(pagamento.value ?? "997,90")}</td></tr>
+          <tr><td><strong>Pagamento</strong></td><td>${escapar(pagamento.id)}</td></tr>
+        </table>
+        <p style="color:#6b6862;font-size:13px;margin-top:20px">Acesso liberado e régua de recuperação cancelada.</p>
+      </body></html>`,
+    },
+    `venda-interna/${pagamento.id || lead.id}`
+  );
 }
