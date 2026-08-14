@@ -155,6 +155,21 @@ deixar rastro. Por isso existe um modal de três campos antes.
 **Está desligado.** `LEAD_API = ""` em [`checkout.ts`](src/lib/checkout.ts) faz os CTAs irem
 direto ao checkout, como hoje. Para ligar depois do deploy: `LEAD_API = "/api"`.
 
+### E-mail (Resend)
+
+Os e-mails saem de **`nattan@prismesales.com.br`**, com resposta para
+`nattan.lima@prismeapp.com.br`. Esse domínio já está verificado na conta (DKIM e SPF ok,
+região sa-east-1) e envia desde abril de 2026 — ou seja, **reputação já construída**. Criar
+`send.techprovider.prismeapp.com.br` custaria três semanas de warm-up sem ganho: é a mesma
+empresa, e o rodapé da LP já assina Prisme Sales.
+
+Validado com envio real em 14/08/2026: entregue no Gmail, sem cair em spam.
+
+Falta configurar **webhooks de bounce e spam** no Resend — hoje não há nenhum, então uma
+lista suja passaria despercebida até a conta ser suspensa (o limite é 4% de bounce).
+
+`node scripts/resend-auditoria.mjs` mostra domínios, registros DNS e o que falta.
+
 ### Subir o Worker
 
 ```bash

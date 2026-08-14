@@ -239,7 +239,12 @@ async function revogarAcesso(env, { lead }) {
 
 /* --------------------------------------------------------------- e-mail ---- */
 
-const REMETENTE = "Nattan Lima <nattan@send.techprovider.prismeapp.com.br>";
+// prismesales.com.br é o domínio já verificado no Resend (DKIM e SPF ok, região
+// sa-east-1) e com quatro meses de envio — ou seja, reputação construída. Criar
+// um domínio novo custaria três semanas de warm-up sem ganho real: é a mesma
+// empresa, e o rodapé da LP já assina Prisme Sales.
+const REMETENTE = "Nattan Lima <nattan@prismesales.com.br>";
+const RESPONDER_PARA = "nattan.lima@prismeapp.com.br";
 
 async function resend(env, caminho, corpo, idempotencyKey) {
   if (!env.RESEND_API_KEY) return null;
@@ -248,9 +253,12 @@ async function resend(env, caminho, corpo, idempotencyKey) {
     headers: {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       "Content-Type": "application/json",
+      // O Asaas reentrega webhooks: sem isto o aluno recebe o mesmo e-mail 3x.
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
-    body: JSON.stringify(corpo),
+    // reply_to no domínio do dia a dia: resposta de aluno não pode cair num
+    // remetente que ninguém lê.
+    body: JSON.stringify({ reply_to: RESPONDER_PARA, ...corpo }),
   });
   if (!res.ok) {
     console.error("resend", res.status, await res.text());
