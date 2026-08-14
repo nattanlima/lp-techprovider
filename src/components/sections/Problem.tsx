@@ -71,7 +71,7 @@ export const Problem = () => {
         {
             icon: QrCode,
             title: "Número banido, negócio parado",
-            description: "QR code que cai, mensagem fantasma, número bloqueado de madrugada. Quem opera em biblioteca não oficial vive com a espada no pescoço — e a Meta baniu em escala em 2025 e 2026."
+            description: "QR code que cai, mensagem fantasma, número bloqueado de madrugada. Quem opera em biblioteca não oficial vive com a espada no pescoço. E a Meta baniu em escala em 2025 e 2026."
         },
         {
             icon: Building2,
@@ -111,7 +111,7 @@ export const Problem = () => {
                     </h2>
 
                     <p className="text-xl text-text-dark-secondary font-medium max-w-2xl mx-auto">
-                        Se você se identifica com dois destes, seu negócio de WhatsApp está apoiado em algo que não é seu — e pode cair sem aviso.
+                        Se você se identifica com dois destes, seu negócio de WhatsApp está apoiado em algo que não é seu, e pode cair sem aviso.
                     </p>
                 </motion.div>
 

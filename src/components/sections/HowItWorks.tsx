@@ -48,7 +48,7 @@ export const HowItWorks = () => {
             number: "03",
             icon: FileSearch,
             title: "Passe no App Review",
-            description: "Acesso avançado em whatsapp_business_messaging e whatsapp_business_management, com os dois vídeos de demonstração que a Meta exige. É aqui que a maioria trava — e onde o curso mais economiza seu tempo.",
+            description: "Acesso avançado em whatsapp_business_messaging e whatsapp_business_management, com os dois vídeos de demonstração que a Meta exige. É aqui que a maioria trava, e onde o curso mais economiza seu tempo.",
         },
         {
             number: "04",
@@ -66,7 +66,7 @@ export const HowItWorks = () => {
             number: "06",
             icon: CreditCard,
             title: "Cobre pelo seu software",
-            description: "O cliente cadastra o cartão dele e a Meta cobra as mensagens direto dele. Você fatura a mensalidade do seu painel e do seu serviço — essa margem é sua.",
+            description: "O cliente cadastra o cartão dele e a Meta cobra as mensagens direto dele. Você fatura a mensalidade do seu painel e do seu serviço. Essa margem é sua.",
         },
     ];
 
@@ -112,7 +112,7 @@ export const HowItWorks = () => {
                         <AlertTriangle className="h-6 w-6 text-primary" />
                     </div>
                     <p className="text-text-dark-description font-medium leading-relaxed">
-                        <span className="font-m-bold text-text-dark">Cartas na mesa:</span> a Business Verification exige CNPJ — sem empresa não há caminho oficial. E o App Review leva dias e pode reprovar. No curso você vê os motivos reais de reprovação, um a um, e como evitar cada um deles antes de submeter.
+                        <span className="font-m-bold text-text-dark">Cartas na mesa:</span> a Business Verification exige CNPJ: sem empresa não há caminho oficial. E o App Review leva dias e pode reprovar. No curso você vê os motivos reais de reprovação, um a um, e como evitar cada um deles antes de submeter.
                     </p>
                 </motion.div>
             </div>

@@ -7,6 +7,7 @@ import { TypingAnimation } from "@/components/ui/TypingAnimation";
 import { NumberTicker } from "@/components/ui/NumberTicker";
 import { AnimatedShinyText } from "@/components/ui/AnimatedShinyText";
 import { openCheckout, PARCELAS, PARCELA_VALOR } from "@/lib/checkout";
+import { Countdown } from "@/components/ui/Countdown";
 
 const FloatingBadge = ({ icon: Icon, text, className, delay, duration }: { icon?: React.ElementType, text: string, className: string, delay: number, duration: number }) => (
     <motion.div
@@ -109,7 +110,7 @@ export const Hero = () => {
                             transition={{ duration: 0.8, delay: 0.4 }}
                             className="text-xl md:text-2xl text-text-secondary max-w-2xl mb-12 leading-relaxed font-medium"
                         >
-                            Torne-se Tech Provider da plataforma WhatsApp Business: conecte números seus e de clientes na Cloud API oficial, transacione mensagens e cobre pelo SEU software — enquanto a Meta cobra as mensagens direto do cliente.
+                            Torne-se Tech Provider da plataforma WhatsApp Business: conecte números seus e de clientes na Cloud API oficial, transacione mensagens e cobre pelo SEU software, enquanto a Meta cobra as mensagens direto do cliente.
                         </motion.p>
 
                         <motion.div
@@ -149,6 +150,17 @@ export const Hero = () => {
                             </span>{" "}
                             sem juros · acesso vitalício · 14 dias de garantia
                         </motion.p>
+
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.8, delay: 0.85 }}
+                            className="mb-16 w-full flex justify-center lg:justify-start"
+                        >
+                            <div className="p-6 md:p-7 rounded-3xl bg-background/60 border border-primary/15 shadow-premium">
+                                <Countdown />
+                            </div>
+                        </motion.div>
 
                         {/* Stats Bar */}
                         <div className="flex flex-wrap justify-center lg:justify-start gap-10 lg:gap-16 py-8 border-t border-white/5 w-full">

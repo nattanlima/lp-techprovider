@@ -50,7 +50,7 @@ export const FAQ = () => {
         },
         {
             question: "Preciso de CNPJ?",
-            answer: "Sim. A Meta só aprova Tech Provider com empresa verificada — é a Business Verification, com CNPJ e documentos. Estou dizendo isso antes de você comprar, e não depois: sem empresa, não existe caminho oficial."
+            answer: "Sim. A Meta só aprova Tech Provider com empresa verificada: é a Business Verification, com CNPJ e documentos. Estou dizendo isso antes de você comprar, e não depois: sem empresa, não existe caminho oficial."
         },
         {
             question: "Quanto custa transacionar as mensagens?",
@@ -58,15 +58,15 @@ export const FAQ = () => {
         },
         {
             question: "Corro risco de banimento?",
-            answer: "O caminho ensinado é o oficial, dentro das políticas da Meta — o oposto do QR code. Mas conta oficial também cai se fizer spam: por isso tem um módulo inteiro de políticas, qualidade, opt-in e anti-bloqueio, incluindo como responder a uma restrição e recorrer."
+            answer: "O caminho ensinado é o oficial, dentro das políticas da Meta, o oposto do QR code. Mas conta oficial também cai se fizer spam: por isso tem um módulo inteiro de políticas, qualidade, opt-in e anti-bloqueio, incluindo como responder a uma restrição e recorrer."
         },
         {
             question: "E quando a Meta mudar a API?",
-            answer: "Mudança faz parte do jogo. Em 1º de outubro de 2026 a própria cobrança muda de novo: mensagens de serviço e templates de utilidade dentro da janela de 24 horas passam a ser cobrados. A atualização de outubro já está inclusa — acesso vitalício significa acompanhar as mudanças."
+            answer: "Mudança faz parte do jogo. Em 1º de outubro de 2026 a própria cobrança muda de novo: mensagens de serviço e templates de utilidade dentro da janela de 24 horas passam a ser cobrados. A atualização de outubro já está inclusa. Acesso vitalício significa acompanhar as mudanças."
         },
         {
             question: "Por que não um curso mais barato?",
-            answer: "Curso de API ensina a apertar botão. Aqui é a formação de negócio inteira: App Review, arquitetura multi-cliente, precificação, contrato e aquisição — com um SaaS real, a Prisme, rodando nesse caminho todos os dias como prova de que ele fecha. Se você só quer ver o passo a passo técnico, existe material mais barato, e eu prefiro dizer isso do que vender errado."
+            answer: "Curso de API ensina a apertar botão. Aqui é a formação de negócio inteira: App Review, arquitetura multi-cliente, precificação, contrato e aquisição, com um SaaS real, a Prisme, rodando nesse caminho todos os dias como prova de que ele fecha. Se você só quer ver o passo a passo técnico, existe material mais barato, e eu prefiro dizer isso do que vender errado."
         },
         {
             question: "Funciona para agência que cuida do WhatsApp de clientes?",

@@ -113,7 +113,7 @@ export const Comparison = () => {
                                 1º de outubro de 2026: as regras mudam de novo
                             </h3>
                             <p className="text-text-secondary leading-relaxed">
-                                A Meta passa a cobrar as mensagens de serviço e os templates de utilidade dentro da janela de 24 horas. O atendimento ilimitado gratuito acaba, e todo mundo que vive de WhatsApp vai precisar refazer a conta. Quem entende a tarifação antes disso sai na frente — e a aula com as regras novas já está inclusa no seu acesso.
+                                A Meta passa a cobrar as mensagens de serviço e os templates de utilidade dentro da janela de 24 horas. O atendimento ilimitado gratuito acaba, e todo mundo que vive de WhatsApp vai precisar refazer a conta. Quem entende a tarifação antes disso sai na frente. E a aula com as regras novas já está inclusa no seu acesso.
                             </p>
                         </div>
                     </motion.div>

@@ -28,13 +28,13 @@ export const Empathy = () => {
                             </span>
 
                             <h2 className="text-3xl md:text-5xl font-m-bold text-text-primary leading-[1.15] mb-10 tracking-tight text-balance">
-                                Existe um <span className="heading-gradient italic">Caminho Oficial</span> — e Ele é Self-Service
+                                Existe um <span className="heading-gradient italic">Caminho Oficial</span>, e Ele é Self-Service
                             </h2>
 
                             <div className="h-1 w-20 bg-primary/40 mb-10 hidden lg:block rounded-full" />
 
                             <p className="text-xl text-text-description leading-relaxed font-medium mb-6">
-                                A Meta abriu um caminho que quase ninguém no Brasil percorreu: o <span className="text-text-primary font-m-black px-2 py-1 bg-primary/10 rounded-lg border border-primary/15 whitespace-nowrap">Tech Provider</span>. Qualquer empresa verificada pode criar o próprio app, passar no App Review e conectar números de clientes na Cloud API — sem virar BSP, sem linha de crédito, sem pedir licença pra ninguém.
+                                A Meta abriu um caminho que quase ninguém no Brasil percorreu: o <span className="text-text-primary font-m-black px-2 py-1 bg-primary/10 rounded-lg border border-primary/15 whitespace-nowrap">Tech Provider</span>. Qualquer empresa verificada pode criar o próprio app, passar no App Review e conectar números de clientes na Cloud API, sem virar BSP, sem linha de crédito, sem pedir licença pra ninguém.
                             </p>
 
                             <p className="text-xl text-text-description leading-relaxed font-medium">

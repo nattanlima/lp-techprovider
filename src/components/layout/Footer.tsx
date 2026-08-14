@@ -21,7 +21,7 @@ export const Footer = () => {
                             </div>
                             FAZ QUE <span className="text-primary italic">VENDE</span>
                         </div>
-                        <p className="text-text-secondary font-medium tracking-wide">Formação Tech Provider — WhatsApp Cloud API</p>
+                        <p className="text-text-secondary font-medium tracking-wide">Formação Tech Provider · WhatsApp Cloud API</p>
                         <p className="text-text-secondary/60 text-sm mt-1">Desenvolvido por Nattan Lima</p>
                     </div>
 
@@ -63,7 +63,7 @@ export const Footer = () => {
                     <p className="text-text-secondary/70 text-xs leading-relaxed">
                         Este produto não é afiliado, endossado ou patrocinado pela Meta. WhatsApp e Meta são marcas da Meta Platforms, Inc.
                         O conteúdo ensina o uso da plataforma oficial WhatsApp Business conforme a documentação pública da Meta, que pode mudar a qualquer momento.
-                        Resultados dependem de execução, nicho e esforço de vendas — nenhuma renda é garantida.
+                        Resultados dependem de execução, nicho e esforço de vendas. Nenhuma renda é garantida.
                     </p>
                 </div>
 

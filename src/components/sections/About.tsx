@@ -89,20 +89,20 @@ export const About = () => {
                             </h2>
 
                             <p className="text-xl md:text-2xl text-text-dark font-m-bold mb-10 leading-tight">
-                                Nattan Lima — <br className="hidden md:block" />
+                                Nattan Lima: <br className="hidden md:block" />
                                 <span className="text-primary opacity-90">fundador da Prisme e criador do canal Faz q Vende.</span>
                             </p>
 
                             <div className="space-y-8 text-text-dark-description text-lg md:text-xl leading-relaxed mb-12 font-medium">
                                 <p>
-                                    São <span className="text-text-dark font-m-bold italic underline decoration-primary/40">16+ anos vendendo</span> — e um canal com 110 mil+ inscritos ensinando o que funciona na prática, sem enrolação.
+                                    São <span className="text-text-dark font-m-bold italic underline decoration-primary/40">16+ anos vendendo</span>, e um canal com 110 mil+ inscritos ensinando o que funciona na prática, sem enrolação.
                                 </p>
                                 <p>
-                                    A <span className="text-text-dark font-m-black">Prisme</span> é a prova: um SaaS de WhatsApp que roda na Cloud API oficial, em produção, com clientes reais. Não é teoria de slide — é operação diária.
+                                    A <span className="text-text-dark font-m-black">Prisme</span> é a prova: um SaaS de WhatsApp que roda na Cloud API oficial, em produção, com clientes reais. Não é teoria de slide, é operação diária.
                                 </p>
                                 <p className="p-8 rounded-[2rem] bg-white border-l-4 border-primary italic text-text-dark font-medium text-lg relative group shadow-light">
                                     <span className="absolute -top-4 -left-2 text-6xl text-primary/20 font-m-black group-hover:text-primary/30 transition-colors">&ldquo;</span>
-                                    Cada aula sai da operação de um app aprovado pela Meta — inclusive as mensagens deste lançamento passam pela infraestrutura que você vai aprender a construir.
+                                    Cada aula sai da operação de um app aprovado pela Meta. Inclusive, as mensagens deste lançamento passam pela infraestrutura que você vai aprender a construir.
                                 </p>
                             </div>
 
@@ -127,8 +127,8 @@ export const About = () => {
 
                             {/* Evidência: parceria oficial com a Meta.
                                 Os selos têm proporções diferentes (Partner 416x256,
-                                Certified 279x111), então são normalizados pela ALTURA —
-                                mesma altura, largura automática — para ficarem coesos. */}
+                                Certified 279x111), então são normalizados pela ALTURA
+                                (mesma altura, largura automática) para ficarem coesos. */}
                             <motion.div
                                 initial={{ opacity: 0, y: 20 }}
                                 whileInView={{ opacity: 1, y: 0 }}

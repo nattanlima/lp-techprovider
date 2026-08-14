@@ -29,7 +29,7 @@ export const Calculator = () => {
                         <CalculatorIcon className="h-8 w-8" />
                     </div>
                     <h2 className="text-4xl md:text-5xl font-m-black text-text-primary mb-6 tracking-tight text-balance">
-                        A conta é simples — e é <span className="heading-gradient italic">sua</span>
+                        A conta é simples, e é <span className="heading-gradient italic">sua</span>
                     </h2>
                     <p className="text-xl text-text-secondary font-medium">
                         Mexa nos números e veja o tamanho da operação que você está montando.
@@ -123,13 +123,13 @@ export const Calculator = () => {
                     <div className="p-7 rounded-2xl bg-primary/5 border border-primary/15 flex items-start gap-4">
                         <Info className="h-5 w-5 text-primary shrink-0 mt-1" />
                         <p className="text-text-secondary text-sm leading-relaxed">
-                            <span className="text-text-primary font-m-bold">Como a conta fecha:</span> quem paga as mensagens à Meta é o SEU cliente, direto no cartão dele — cerca de R$ 0,34 por mensagem de marketing entregue e R$ 0,04 nas de utilidade e autenticação. Você cobra pelo software e pelo serviço. Essa mensalidade é sua.
+                            <span className="text-text-primary font-m-bold">Como a conta fecha:</span> quem paga as mensagens à Meta é o SEU cliente, direto no cartão dele: cerca de R$ 0,34 por mensagem de marketing entregue e R$ 0,04 nas de utilidade e autenticação. Você cobra pelo software e pelo serviço. Essa mensalidade é sua.
                         </p>
                     </div>
                     <div className="p-7 rounded-2xl bg-background border border-white/5 flex items-start gap-4">
                         <Info className="h-5 w-5 text-text-secondary shrink-0 mt-1 opacity-60" />
                         <p className="text-text-secondary text-sm leading-relaxed opacity-80">
-                            <span className="font-m-bold">Simulação matemática, não promessa de renda.</span> O resultado depende do seu esforço de vendas, do seu nicho e da sua execução. Ninguém aqui garante faturamento — nem eu.
+                            <span className="font-m-bold">Simulação matemática, não promessa de renda.</span> O resultado depende do seu esforço de vendas, do seu nicho e da sua execução. Ninguém aqui garante faturamento, nem eu.
                         </p>
                     </div>
                 </motion.div>

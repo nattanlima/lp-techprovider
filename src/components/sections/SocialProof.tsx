@@ -88,7 +88,7 @@ export const SocialProof = () => {
                         value={6}
                         suffix="+"
                         label="países atendidos"
-                        description="A operação não é só brasileira — o caminho oficial da Meta funciona em qualquer mercado."
+                        description="A operação não é só brasileira. O caminho oficial da Meta funciona em qualquer mercado."
                         delay={0.2}
                     />
                     <MetricCard

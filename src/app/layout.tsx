@@ -27,7 +27,8 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   alternates: { canonical: "/" },
 
-  // Open Graph (WhatsApp, Facebook, LinkedIn)
+  // Open Graph (WhatsApp, Facebook, LinkedIn). Imagem estática 1200x630 gerada por
+  // scripts/gen-og.mjs — .png de verdade (MIME correto no GitHub Pages).
   openGraph: {
     type: "website",
     locale: "pt_BR",
@@ -37,21 +38,21 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [
       {
-        url: "/logo_canal.png",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Formação Tech Provider — Faz Que Vende",
+        alt: "Formação Tech Provider: crie seu app na Meta e venda a API oficial do WhatsApp",
       },
     ],
   },
 
-  // Twitter Card
+  // Twitter Card — mesma imagem (summary_large_image).
   twitter: {
     card: "summary_large_image",
     title: "Formação Tech Provider com Nattan Lima",
     description:
       "Crie seu próprio app na Meta e transacione mensagens de WhatsApp suas e de clientes pela API oficial.",
-    images: ["/logo_canal.png"],
+    images: ["/og-image.png"],
   },
 };
 
@@ -60,9 +61,9 @@ const JSON_LD = {
   "@graph": [
     {
       "@type": "Course",
-      name: "Formação Tech Provider — WhatsApp Cloud API",
+      name: "Formação Tech Provider: WhatsApp Cloud API",
       description:
-        "Webinar gravado do básico ao avançado sobre como se tornar Tech Provider da plataforma WhatsApp Business da Meta: criar o próprio app, Business Verification, App Review, Embedded Signup, arquitetura multi-tenant, tarifação da Meta e go-to-market.",
+        "Webinar gravado do básico ao avançado sobre como se tornar Tech Provider da plataforma WhatsApp Business da Meta: criar o próprio app, Business Verification, App Review, Embedded Signup, tarifação da Meta e go-to-market.",
       url: SITE_URL,
       inLanguage: "pt-BR",
       provider: {

@@ -51,6 +51,13 @@ export const WHATSAPP_SUPORTE_URL =
 export const PRECO = "997,90";
 export const PRECO_ANCORA = "1.997";
 
+// Lançamento oficial: 12 de setembro de 2026, 10h (horário de Brasília, UTC-3).
+export const LANCAMENTO_ISO = "2026-09-12T10:00:00-03:00";
+export const LANCAMENTO_LABEL = "12 de setembro de 2026, às 10h";
+
+// Mentoria individual de 1h (alternativa ao curso), no ecossistema Prisme.
+export const MENTORIA_URL = "https://mentoria.prismeapp.com.br";
+
 // O Asaas parcela em até 21x, mas só Visa e Mastercard passam de 12x — as demais
 // bandeiras param aí. Anunciar 12x é a promessa que se cumpre para todo mundo.
 // O parcelamento é divisão pura: o comprador não paga juros, a taxa é nossa.

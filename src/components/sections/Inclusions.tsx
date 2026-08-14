@@ -39,13 +39,12 @@ export const Inclusions = () => {
         { number: "03", title: "Business Verification na prática", description: "Documentos, prazos e os erros que fazem a Meta recusar sua empresa." },
         { number: "04", title: "App Review sem reprovar", description: "As permissões avançadas e o roteiro dos dois vídeos que a Meta exige." },
         { number: "05", title: "Embedded Signup: o coração do negócio", description: "O botão que conecta o WhatsApp do cliente no seu painel em dois minutos." },
-        { number: "06", title: "Arquitetura multi-tenant", description: "Tokens por cliente, um webhook para todos, filas e limites de throughput." },
-        { number: "07", title: "Billing da Meta e precificação", description: "Quanto custa cada mensagem, quem paga o quê e como montar o preço do seu plano." },
-        { number: "08", title: "Escala e qualidade", description: "De 250 a ilimitado: limites por portfólio, quality rating e anti-bloqueio." },
-        { number: "09", title: "Marketing Messages API", description: "O canal de marketing otimizado pela Meta e o gancho com Click-to-WhatsApp." },
-        { number: "10", title: "Políticas e anti-ban", description: "A escada de punições, o que dá bloqueio e como recorrer quando acontece." },
-        { number: "11", title: "Avançado", description: "Flows, chamadas por API, grupos e Pix nativo dentro do WhatsApp." },
-        { number: "12", title: "Go-to-market", description: "Nicho, oferta, contrato, onboarding do cliente e como não perder o cliente depois." },
+        { number: "06", title: "Billing da Meta e precificação", description: "Quanto custa cada mensagem, quem paga o quê e como montar o preço do seu plano." },
+        { number: "07", title: "Escala e qualidade", description: "De 250 a ilimitado: limites por portfólio, quality rating e anti-bloqueio." },
+        { number: "08", title: "Marketing Messages API", description: "O canal de marketing otimizado pela Meta e o gancho com Click-to-WhatsApp." },
+        { number: "09", title: "Políticas e anti-ban", description: "A escada de punições, o que dá bloqueio e como recorrer quando acontece." },
+        { number: "10", title: "Avançado", description: "Flows, chamadas por API, grupos e Pix nativo dentro do WhatsApp." },
+        { number: "11", title: "Go-to-market", description: "Nicho, oferta, contrato, onboarding do cliente e como não perder o cliente depois." },
     ];
 
     return (
@@ -59,10 +58,10 @@ export const Inclusions = () => {
                             viewport={{ once: true }}
                             className="text-3xl md:text-4xl font-bold font-montserrat text-text-primary mb-4"
                         >
-                            13 módulos, do zero ao primeiro cliente pagando
+                            12 módulos, do zero ao primeiro cliente pagando
                         </motion.h2>
                         <p className="text-text-secondary mb-10 leading-relaxed">
-                            Cada módulo termina em algo funcionando na sua conta — não em teoria.
+                            Cada módulo termina em algo funcionando na sua conta, não em teoria.
                         </p>
 
                         <ul className="space-y-5">

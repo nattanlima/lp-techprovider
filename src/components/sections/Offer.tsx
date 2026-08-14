@@ -10,6 +10,7 @@ import {
     FileCheck,
 } from "lucide-react";
 import { AnimatedShinyText } from "@/components/ui/AnimatedShinyText";
+import { Countdown } from "@/components/ui/Countdown";
 import {
     openCheckout,
     openCheckoutPix,
@@ -19,6 +20,7 @@ import {
     PARCELA_VALOR,
     PRECO_PIX,
     TEM_DESCONTO_PIX,
+    MENTORIA_URL,
 } from "@/lib/checkout";
 
 export const Offer = () => {
@@ -54,18 +56,25 @@ export const Offer = () => {
                             </span>
                         </h2>
 
-                        <p className="text-xl text-text-secondary mb-14 max-w-2xl mx-auto font-medium">
+                        <p className="text-xl text-text-secondary mb-10 max-w-2xl mx-auto font-medium">
                             Paga uma vez e o ativo é seu. O app é seu, os clientes são
-                            seus, as atualizações estão inclusas — nada de anuidade de
+                            seus, as atualizações estão inclusas. Nada de anuidade de
                             R$ 2.797 pra usar plataforma dos outros.
                         </p>
+
+                        {/* Lançamento */}
+                        <div className="mb-14 flex justify-center">
+                            <div className="p-6 rounded-3xl bg-background border border-primary/15">
+                                <Countdown />
+                            </div>
+                        </div>
 
                         <div className="flex flex-col items-center justify-center mb-16">
                             <div className="text-text-secondary line-through text-2xl font-medium mb-3 opacity-40">
                                 De R$ {PRECO_ANCORA}
                             </div>
 
-                            {/* Preço comunicado pela parcela — é assim que o mercado decide */}
+                            {/* Preço comunicado pela parcela: é assim que o mercado decide */}
                             <div className="text-text-secondary text-lg font-m-bold uppercase tracking-[0.2em] mb-1">
                                 {PARCELAS}x de
                             </div>
@@ -78,7 +87,7 @@ export const Offer = () => {
                                 </span>
                             </div>
                             <div className="text-text-secondary text-lg font-medium mt-4">
-                                sem juros no cartão — ou{" "}
+                                sem juros no cartão, ou{" "}
                                 <span className="text-text-primary font-m-bold">
                                     R$ {PRECO_PIX} à vista
                                 </span>
@@ -106,7 +115,7 @@ export const Offer = () => {
                                 onClick={openCheckoutPix}
                                 className="text-text-secondary hover:text-primary text-sm font-m-bold uppercase tracking-[0.2em] transition-colors underline underline-offset-8 decoration-primary/30 hover:decoration-primary"
                             >
-                                Prefiro pagar à vista {TEM_DESCONTO_PIX ? `— R$ ${PRECO_PIX} no Pix` : "no Pix ou boleto"}
+                                Prefiro pagar à vista {TEM_DESCONTO_PIX ? `· R$ ${PRECO_PIX} no Pix` : "no Pix ou boleto"}
                             </button>
 
                             {/* Garantia dupla */}
@@ -121,8 +130,8 @@ export const Offer = () => {
                                     <p className="text-text-secondary text-sm md:text-base font-medium">
                                         <span className="text-text-primary font-m-bold">
                                             14 dias de garantia incondicional
-                                        </span>{" "}
-                                        — o dobro do que a lei exige.
+                                        </span>
+                                        , o dobro do que a lei exige.
                                     </p>
                                 </div>
                                 <div className="flex items-start gap-4">
@@ -160,6 +169,35 @@ export const Offer = () => {
                                 <div key={i} className="h-2 w-2 rounded-full bg-primary" />
                             ))}
                         </div>
+                    </motion.div>
+
+                    {/* Alternativa: mentoria individual */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        className="max-w-2xl mx-auto mt-10 p-6 md:p-7 rounded-2xl border border-white/10 bg-background-alt flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left"
+                    >
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20">
+                            <MessageCircle className="h-6 w-6 text-primary" />
+                        </div>
+                        <div className="flex-1">
+                            <p className="text-text-primary font-m-bold">
+                                Prefere falar direto comigo?
+                            </p>
+                            <p className="text-text-secondary text-sm">
+                                Se você quer uma mentoria individual de 1 hora, olhando o seu caso, eu atendo à parte.
+                            </p>
+                        </div>
+                        <a
+                            href={MENTORIA_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 h-12 px-6 rounded-xl border border-primary/30 text-primary font-m-black uppercase text-xs tracking-widest hover:bg-primary/10 transition-colors flex items-center gap-2"
+                        >
+                            Ver a mentoria 1h
+                            <ArrowRight className="h-4 w-4" />
+                        </a>
                     </motion.div>
                 </div>
             </div>

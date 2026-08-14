@@ -14,10 +14,10 @@ export const Qualifications = () => {
 
     const isntFor = [
         "Quem procura renda automática sem executar nada",
-        "Quem não pretende ter CNPJ — a Meta exige empresa verificada",
+        "Quem não pretende ter CNPJ. A Meta exige empresa verificada",
         "Quem quer robô de disparo em massa: isso é spam, e spam derruba conta",
         "Quem espera que a Meta aprove tudo no mesmo dia",
-        "Quem quer o passo a passo técnico e nada mais — existe material mais barato pra isso"
+        "Quem quer o passo a passo técnico e nada mais. Existe material mais barato pra isso"
     ];
 
     return (

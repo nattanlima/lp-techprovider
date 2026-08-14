@@ -67,7 +67,7 @@ export const Obrigado = () => {
                     <Passo
                         icon={Mail}
                         title="Você recebe um e-mail de confirmação"
-                        description="No cartão e no Pix a confirmação costuma sair em minutos. No boleto, só quando o banco compensa — 1 a 2 dias úteis. Confira também a caixa de spam e a aba de promoções."
+                        description="No cartão e no Pix a confirmação costuma sair em minutos. No boleto, só quando o banco compensa, 1 a 2 dias úteis. Confira também a caixa de spam e a aba de promoções."
                         delay={0.3}
                     />
                     <Passo
@@ -79,7 +79,7 @@ export const Obrigado = () => {
                     <Passo
                         icon={Clock}
                         title="Não chegou depois da confirmação?"
-                        description="Me chama no WhatsApp com o e-mail que você usou na compra. Resolvo na hora — não fica sem acesso."
+                        description="Me chama no WhatsApp com o e-mail que você usou na compra. Resolvo na hora. Não fica sem acesso."
                         delay={0.5}
                     />
                 </div>
