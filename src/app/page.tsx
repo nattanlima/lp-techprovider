@@ -1,5 +1,6 @@
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { CheckoutModal } from "@/components/checkout/CheckoutModal";
 import { Hero } from "@/components/sections/Hero";
 import { Problem } from "@/components/sections/Problem";
 import { Empathy } from "@/components/sections/Empathy";
@@ -32,6 +33,7 @@ export default function Home() {
         <FAQ />
       </main>
       <Footer />
+      <CheckoutModal />
     </div>
   );
 }

@@ -140,6 +140,43 @@ curl -X POST https://api.asaas.com/v3/paymentLinks \
 Dá para criar os dois pelo painel também, sem código. Depois cole as URLs
 (`https://www.asaas.com/c/...`) em [`src/lib/checkout.ts`](src/lib/checkout.ts).
 
+## Captura de lead (modal + Worker)
+
+O funil não pode mandar a pessoa direto para o Asaas: aquele checkout roda em domínio de
+terceiro, não aceita Pixel e pede onze campos antes do cartão. Quem desiste lá some sem
+deixar rastro. Por isso existe um modal de três campos antes.
+
+- **[`src/components/checkout/CheckoutModal.tsx`](src/components/checkout/CheckoutModal.tsx)** —
+  nome, e-mail e WhatsApp, com consentimento explícito. Salva parcial a cada campo (quem
+  desiste no meio já é lead recuperável) e tem saída para quem não quer preencher.
+- **[`worker/src/index.js`](worker/src/index.js)** — grava no D1, cria o checkout, agenda a
+  régua no Resend e trata o webhook.
+
+**Está desligado.** `LEAD_API = ""` em [`checkout.ts`](src/lib/checkout.ts) faz os CTAs irem
+direto ao checkout, como hoje. Para ligar depois do deploy: `LEAD_API = "/api"`.
+
+### Subir o Worker
+
+```bash
+cd worker
+npx wrangler d1 create techprovider          # cole o id em wrangler.jsonc
+npx wrangler d1 execute techprovider --remote --file=schema.sql
+npx wrangler secret put ASAAS_TOKEN          # e RESEND_API_KEY, META_CAPI_TOKEN...
+npx wrangler deploy
+```
+
+A rota `techprovider.prismeapp.com.br/api/*` exige o domínio com **proxy da Cloudflare**
+(nuvem laranja) apontando para o GitHub Pages. Vale a pena: no mesmo hostname não há CORS e o
+cookie do Pixel continua first-party. Custo zero — o free do Workers dá 100 mil requisições
+por dia. Use **D1, nunca KV**, para os leads: o free do KV só permite mil escritas diárias e a
+captura incremental faz duas por lead.
+
+### Personalização do checkout
+
+`node scripts/asaas-branding.mjs --apply` envia o logo do canal e as cores do design system.
+São só três cores e um logo — é tudo que o Asaas permite — e passa por aprovação manual
+(no sandbox saiu na hora; em produção conte com algumas horas).
+
 ## Pendências antes de publicar
 
 1. **Criar os dois links de pagamento** (acima) e colar as URLs em

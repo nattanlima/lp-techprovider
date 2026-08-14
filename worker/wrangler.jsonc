@@ -1,0 +1,33 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "techprovider-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-08-01",
+  "observability": { "enabled": true },
+
+  // Mesmo hostname da LP: acaba o CORS e o cookie do Pixel segue first-party.
+  // Exige o domínio com proxy (nuvem laranja) apontando para o GitHub Pages.
+  "routes": [
+    { "pattern": "techprovider.prismeapp.com.br/api/*", "zone_name": "prismeapp.com.br" }
+  ],
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "techprovider",
+      "database_id": "PREENCHER_COM_O_ID_DO_wrangler_d1_create"
+    }
+  ],
+
+  "vars": {
+    // sandbox: https://api-sandbox.asaas.com/v3 · produção: https://api.asaas.com/v3
+    "ASAAS_BASE": "https://api-sandbox.asaas.com/v3"
+  }
+
+  // Segredos (nunca commitar) — definir com:
+  //   npx wrangler secret put ASAAS_TOKEN
+  //   npx wrangler secret put ASAAS_WEBHOOK_TOKEN
+  //   npx wrangler secret put RESEND_API_KEY
+  //   npx wrangler secret put META_PIXEL_ID
+  //   npx wrangler secret put META_CAPI_TOKEN
+}

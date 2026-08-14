@@ -66,13 +66,37 @@ export const PARCELA_VALOR = "83,16"; // 997,90 / 12
 export const PRECO_PIX = PRECO;
 export const TEM_DESCONTO_PIX = PRECO_PIX !== PRECO;
 
+// Endpoint de captura de lead (Cloudflare Worker no mesmo hostname, via proxy).
+// Vazio = modal desligado, e os CTAs voltam a mandar direto para o checkout.
+export const LEAD_API = "";
+
+// Evento interno: os CTAs espalhados pelas seções disparam, o <CheckoutModal>
+// montado na página escuta. Evita passar callback por dez componentes.
+export const CHECKOUT_EVENT = "abrir-checkout";
+
+export type CheckoutMode = "cartao" | "pix";
+
+export function linkDoCheckout(mode: CheckoutMode = "cartao") {
+  const link = mode === "pix" ? ASAAS_LINK_PIX : ASAAS_LINK_CARTAO;
+  return link || WHATSAPP_URL;
+}
+
 // Navegação na mesma aba, de propósito: window.open é bloqueado pelo Safari/iOS
-// quando a chamada não é síncrona ao clique, e uma parcela grande do tráfego vem
-// de link no YouTube e no WhatsApp, ou seja, mobile.
+// quando a chamada não é síncrona ao clique, e boa parte do tráfego vem de link
+// no YouTube e no WhatsApp, ou seja, mobile.
+export function irParaCheckout(mode: CheckoutMode = "cartao") {
+  window.location.assign(linkDoCheckout(mode));
+}
+
+function abrir(mode: CheckoutMode) {
+  if (!LEAD_API) return irParaCheckout(mode);
+  window.dispatchEvent(new CustomEvent(CHECKOUT_EVENT, { detail: { mode } }));
+}
+
 export function openCheckout() {
-  window.location.href = ASAAS_LINK_CARTAO || WHATSAPP_URL;
+  abrir("cartao");
 }
 
 export function openCheckoutPix() {
-  window.location.href = ASAAS_LINK_PIX || WHATSAPP_URL;
+  abrir("pix");
 }
