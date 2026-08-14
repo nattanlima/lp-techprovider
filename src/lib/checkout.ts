@@ -39,9 +39,16 @@
 export const ASAAS_LINK_CARTAO = "https://sandbox.asaas.com/c/cecfmpfzlmtqkum0";
 export const ASAAS_LINK_PIX = "https://sandbox.asaas.com/c/fw7o26vqt3n61gut";
 
+const WHATSAPP = "https://wa.me/5524992592320?text=";
+
+// Fallback dos CTAs enquanto os links de pagamento não existem.
 export const WHATSAPP_URL =
-  "https://wa.me/5524992592320?text=" +
-  encodeURIComponent("Quero entrar na lista de espera do Webinar Tech Provider");
+  WHATSAPP + encodeURIComponent("Quero entrar na lista de espera do Webinar Tech Provider");
+
+// Suporte de quem JÁ comprou (usado na página /obrigado). Texto diferente de
+// propósito: quem acabou de pagar não pode receber "lista de espera".
+export const WHATSAPP_SUPORTE_URL =
+  WHATSAPP + encodeURIComponent("Comprei a Formação Tech Provider e preciso de ajuda com o acesso");
 
 export const PRECO = "997,90";
 export const PRECO_ANCORA = "1.997";
@@ -59,10 +66,13 @@ export const PARCELA_VALOR = "83,16"; // 997,90 / 12
 export const PRECO_PIX = PRECO;
 export const TEM_DESCONTO_PIX = PRECO_PIX !== PRECO;
 
+// Navegação na mesma aba, de propósito: window.open é bloqueado pelo Safari/iOS
+// quando a chamada não é síncrona ao clique, e uma parcela grande do tráfego vem
+// de link no YouTube e no WhatsApp, ou seja, mobile.
 export function openCheckout() {
-  window.open(ASAAS_LINK_CARTAO || WHATSAPP_URL, "_blank", "noopener,noreferrer");
+  window.location.href = ASAAS_LINK_CARTAO || WHATSAPP_URL;
 }
 
 export function openCheckoutPix() {
-  window.open(ASAAS_LINK_PIX || WHATSAPP_URL, "_blank", "noopener,noreferrer");
+  window.location.href = ASAAS_LINK_PIX || WHATSAPP_URL;
 }

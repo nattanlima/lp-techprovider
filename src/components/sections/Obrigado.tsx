@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { CheckCircle2, Mail, MessageCircle, Clock, ArrowRight } from "lucide-react";
-import { WHATSAPP_URL } from "@/lib/checkout";
+import { WHATSAPP_SUPORTE_URL } from "@/lib/checkout";
 
 const Passo = ({ icon: Icon, title, description, delay }: { icon: React.ElementType, title: string, description: string, delay: number }) => (
     <motion.div
@@ -23,14 +22,14 @@ const Passo = ({ icon: Icon, title, description, delay }: { icon: React.ElementT
     </motion.div>
 );
 
+// Esta página é só o retorno do checkout — ela NÃO prova pagamento.
+// Quem chega aqui pode ter gerado um boleto, ter um Pix pendente ou ter caído em
+// análise antifraude. Por isso:
+//   - o texto fala em "pedido recebido", nunca em "pagamento confirmado";
+//   - o evento Purchase do Pixel NÃO é disparado daqui. Ele tem que sair do
+//     webhook (server-side, via CAPI), no PAYMENT_CONFIRMED — senão a campanha
+//     otimiza para boleto que ninguém paga e o ROAS vira ficção.
 export const Obrigado = () => {
-    // Conversão do Meta Pixel. O valor real da venda é confirmado pelo webhook do
-    // Asaas — aqui é só o sinal de front-end para otimização de campanha.
-    useEffect(() => {
-        const fbq = (window as unknown as { fbq?: (...args: unknown[]) => void }).fbq;
-        fbq?.("track", "Purchase", { value: 997.9, currency: "BRL" });
-    }, []);
-
     return (
         <main className="min-h-screen section-dark flex items-center justify-center py-24 px-6 relative overflow-hidden">
             <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(245,158,11,0.12),transparent_60%)]" />
@@ -51,8 +50,8 @@ export const Obrigado = () => {
                     transition={{ duration: 0.6, delay: 0.1 }}
                     className="text-4xl md:text-5xl font-m-black text-text-primary mb-6 tracking-tight text-balance"
                 >
-                    Recebemos seu pagamento.{" "}
-                    <span className="heading-gradient italic">Bem-vindo.</span>
+    Pedido recebido.{" "}
+                    <span className="heading-gradient italic">Falta pouco.</span>
                 </motion.h1>
 
                 <motion.p
@@ -61,14 +60,14 @@ export const Obrigado = () => {
                     transition={{ duration: 0.6, delay: 0.2 }}
                     className="text-xl text-text-secondary mb-12 font-medium"
                 >
-                    Agora é comigo: seu acesso à Formação Tech Provider está sendo liberado.
+                    Assim que o pagamento for confirmado, seu acesso à Formação Tech Provider é liberado automaticamente.
                 </motion.p>
 
                 <div className="flex flex-col gap-4 mb-12">
                     <Passo
                         icon={Mail}
                         title="O acesso chega no seu e-mail"
-                        description="No Pix e no cartão a liberação é em minutos. No boleto, assim que o banco compensa — normalmente 1 a 2 dias úteis. Confira também a caixa de spam e a aba de promoções."
+                        description="No cartão e no Pix a confirmação costuma sair em minutos. No boleto, só quando o banco compensa — 1 a 2 dias úteis. Confira também a caixa de spam e a aba de promoções."
                         delay={0.3}
                     />
                     <Passo
@@ -79,7 +78,7 @@ export const Obrigado = () => {
                     />
                     <Passo
                         icon={Clock}
-                        title="Não chegou em 15 minutos?"
+                        title="Não chegou depois da confirmação?"
                         description="Me chama no WhatsApp com o e-mail que você usou na compra. Resolvo na hora — não fica sem acesso."
                         delay={0.5}
                     />
@@ -89,7 +88,7 @@ export const Obrigado = () => {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6, delay: 0.6 }}
-                    href={WHATSAPP_URL}
+                    href={WHATSAPP_SUPORTE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex h-16 px-10 rounded-2xl bg-primary text-background font-m-black uppercase tracking-wider items-center justify-center gap-3 shadow-primary-strong hover:-translate-y-1 transition-all duration-500 active:scale-95"
