@@ -32,9 +32,12 @@
 //     "callback": { "successUrl": "https://techprovider.prismeapp.com.br/obrigado/" }
 //   }
 //
-// Enquanto os links não existirem, os CTAs caem no WhatsApp (lista de espera).
-export const ASAAS_LINK_CARTAO = ""; // https://www.asaas.com/c/...
-export const ASAAS_LINK_PIX = ""; // https://www.asaas.com/c/...
+// ⚠️ LINKS DE SANDBOX — não vendem nada de verdade.
+// Trocar pelos links de produção (https://www.asaas.com/c/...) antes de publicar:
+// rode `node scripts/asaas-setup.mjs` com a chave $aact_prod_ e cole o resultado.
+// Enquanto estiverem vazios, os CTAs caem no WhatsApp (lista de espera).
+export const ASAAS_LINK_CARTAO = "https://sandbox.asaas.com/c/cecfmpfzlmtqkum0";
+export const ASAAS_LINK_PIX = "https://sandbox.asaas.com/c/fw7o26vqt3n61gut";
 
 export const WHATSAPP_URL =
   "https://wa.me/5524992592320?text=" +

@@ -53,18 +53,26 @@ na prática **12x**, porque só Visa e Mastercard passam desse ponto.
 campo que gere tabela Price para o comprador — o que existe é `interest`, que é **juros de
 mora por atraso**, coisa diferente. Se um dia quiser repassar, é gross-up manual no `value`.
 
-**Custo sobre R$ 997,90** (taxa padrão; os 3 primeiros meses da conta são promocionais):
+**Custo sobre R$ 997,90.** Os valores abaixo com ✓ foram **medidos no sandbox** (campo
+`netValue` da própria API), não tirados da tabela publicada:
 
 | Método | Taxa | Custo | Você recebe | Prazo |
 |---|---|---|---|---|
-| Pix | R$ 1,99 fixo | R$ 1,99 | R$ 995,91 | na hora |
+| Pix | R$ 1,99 fixo (R$ 0,99 na promo) | R$ 1,99 | R$ 995,91 | na hora |
 | Boleto | R$ 1,99 fixo | R$ 1,99 | R$ 995,91 | D+1 a D+2 |
-| Cartão 1x | 2,99% + R$ 0,49 | R$ 30,33 | R$ 967,57 | D+32 |
-| **Cartão 12x** | 3,99% + R$ 0,49 | R$ 40,31 | R$ 957,59 | parcela a parcela, D+32 cada |
+| Cartão 1x | 1,99% + R$ 0,49 (promo) | R$ 20,34 ✓ | R$ 977,56 ✓ | D+32 |
+| Cartão 6x | 2,49% + R$ 0,49 (promo) | R$ 25,32 ✓ | R$ 972,58 ✓ | 6 meses |
+| **Cartão 12x** | 2,99% + R$ 0,49 (promo) | **R$ 30,24 ✓** | **R$ 967,66 ✓** | 12 meses, D+32 cada |
 
-O R$ 0,49 é taxa única por cobrança, não por parcela. O Pix custa 0,2% contra 1,19% da
-Stripe — a maior vantagem do Asaas para este ticket. E o parcelamento em 12x sai por apenas
-~R$ 10 a mais que a venda à vista: 1% de lift na conversão já paga a diferença.
+Fora da promoção os percentuais sobem para 2,99% (1x), 3,49% (6x) e 3,99% (12x) — em 12x o
+custo passa para ~R$ 40,31.
+
+**O R$ 0,49 é cobrado uma única vez por venda, não por parcela** — a medição resolveu essa
+dúvida: se fosse por parcela, o custo em 12x teria sido R$ 35,72, e foi R$ 30,24.
+
+O Pix custa 0,2% contra 1,19% da Stripe — a maior vantagem do Asaas para este ticket. E o
+parcelamento em 12x sai por apenas ~R$ 10 a mais que a venda à vista: 1% de lift na conversão
+já paga a diferença.
 
 **Nos 3 primeiros meses** as taxas caem para R$ 0,99 (Pix/boleto), 1,99% (1x) e 2,99% (12x).
 A contagem começa na **criação do cadastro**, não na primeira venda — então abra a conta perto
@@ -95,6 +103,15 @@ links de pagamento e registra o webhook. No fim imprime as duas linhas para cola
 
 Cartões do sandbox: **4444 4444 4444 4444** aprova, **5184 0197 4037 3151** recusa. Pix e
 boleto se confirmam à mão no painel.
+
+**Pegadinha do `successUrl`:** o Asaas só aceita callback para um domínio cadastrado na conta
+(Minha Conta → Informações → Site). Sem isso, ele recusa o link inteiro com "Não há nenhum
+domínio configurado" — não é erro do link, é do callback. O script detecta e cria sem redirect
+quando o site está vazio. Cadastrar o site pela API cai em `AWAITING_ACTION_AUTHORIZATION`
+(token de ação crítica), então é mais rápido fazer isso pelo painel.
+
+Auxiliares: `node scripts/asaas-conta.mjs` mostra os dados comerciais da conta, e
+`node scripts/asaas-diag.mjs` mede o líquido em 1x, 6x e 12x.
 
 ### Criar os dois links de pagamento (manualmente)
 

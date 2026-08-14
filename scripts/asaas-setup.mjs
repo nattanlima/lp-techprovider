@@ -166,6 +166,18 @@ async function conferirLiquido(customerId, taxa) {
 async function links() {
   section("4. Links de pagamento");
 
+  // O Asaas só aceita callback.successUrl de um domínio cadastrado em Minha Conta
+  // → Informações → Site. Sem isso ele recusa o link inteiro com "Não há nenhum
+  // domínio configurado". Então o callback só entra quando o site existe.
+  const info = await api("/myAccount/commercialInfo");
+  const temSite = Boolean(info.site);
+  const callback = temSite ? { callback: { successUrl: SUCCESS_URL, autoRedirect: true } } : {};
+
+  if (!temSite) {
+    console.log("   ⚠ Sem site cadastrado na conta — links criados SEM redirect para /obrigado.");
+    console.log("     Cadastre em Minha Conta → Informações → Site e rode de novo.");
+  }
+
   const cartao = await api("/paymentLinks", {
     method: "POST",
     body: JSON.stringify({
@@ -176,8 +188,8 @@ async function links() {
       chargeType: "INSTALLMENT",
       maxInstallmentCount: PARCELAS,
       notificationEnabled: true,
-      callback: { successUrl: SUCCESS_URL, autoRedirect: true },
       externalReference: "techprovider-cartao",
+      ...callback,
     }),
   });
   console.log(`   Cartão em ${PARCELAS}x → ${cartao.url}`);
@@ -194,8 +206,8 @@ async function links() {
       chargeType: "DETACHED",
       dueDateLimitDays: 3,
       notificationEnabled: true,
-      callback: { successUrl: SUCCESS_URL, autoRedirect: true },
       externalReference: "techprovider-avista",
+      ...callback,
     }),
   });
   console.log(`   Pix/boleto à vista → ${avista.url}`);
