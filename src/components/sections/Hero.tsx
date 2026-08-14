@@ -6,7 +6,7 @@ import { Youtube, Users, PlayCircle, ArrowRight, ChevronDown, TrendingUp, Globe,
 import { TypingAnimation } from "@/components/ui/TypingAnimation";
 import { NumberTicker } from "@/components/ui/NumberTicker";
 import { AnimatedShinyText } from "@/components/ui/AnimatedShinyText";
-import { openCheckout } from "@/lib/checkout";
+import { openCheckout, PARCELAS, PARCELA_VALOR } from "@/lib/checkout";
 
 const FloatingBadge = ({ icon: Icon, text, className, delay, duration }: { icon?: React.ElementType, text: string, className: string, delay: number, duration: number }) => (
     <motion.div
@@ -136,6 +136,19 @@ export const Hero = () => {
                                 Ver o Caminho <ChevronDown className="h-6 w-6" />
                             </button>
                         </motion.div>
+
+                        <motion.p
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.8, delay: 0.75 }}
+                            className="-mt-14 mb-20 text-text-secondary text-sm font-medium"
+                        >
+                            {PARCELAS}x de{" "}
+                            <span className="text-text-primary font-m-bold">
+                                R$ {PARCELA_VALOR}
+                            </span>{" "}
+                            sem juros · acesso vitalício · 14 dias de garantia
+                        </motion.p>
 
                         {/* Stats Bar */}
                         <div className="flex flex-wrap justify-center lg:justify-start gap-10 lg:gap-16 py-8 border-t border-white/5 w-full">

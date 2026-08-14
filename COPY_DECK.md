@@ -9,8 +9,15 @@ Webinar GRAVADO (curso, do básico ao avançado) que ensina a se tornar **Tech P
 plataforma WhatsApp Business da Meta**: criar o próprio app na Meta, passar no App Review,
 plugar números de WhatsApp — seus e de clientes — na Cloud API oficial via Embedded Signup,
 e cobrar mensalidade pelo seu software/serviço. **Preço: R$ 997,90** (âncora: de R$ 1.997).
-Pagamento único via Stripe (Pix, cartão Visa/Master, boleto). Acesso vitalício + atualizações
-(inclui a atualização de outubro/2026 das regras de cobrança da Meta).
+Pagamento único via **Asaas**, em **até 12x de R$ 83,16 sem juros** no cartão, ou à vista no
+Pix/boleto. Acesso vitalício + atualizações (inclui a atualização de outubro/2026 das regras
+de cobrança da Meta).
+
+**Comunicar o preço pela parcela.** No mercado BR de infoproduto a decisão passa pela
+parcela, não pelo total: "12x de R$ 83,16" vem primeiro, "R$ 997,90 à vista" vem depois.
+O parcelamento do Asaas é divisão pura — o comprador NÃO paga juros, a taxa é nossa
+(~3% em 12x). Nunca escrever "12x com juros" nem "parcelado em até 21x" (só Visa e
+Mastercard passam de 12x; as demais bandeiras param aí, e a promessa quebraria).
 
 ## Voz e tom (Faz q Vende)
 
@@ -60,9 +67,14 @@ Pagamento único via Stripe (Pix, cartão Visa/Master, boleto). Acesso vitalíci
 
 ## Mecânica de CTA (todas as seções)
 
-- Import: `import { openCheckout, PRECO, PRECO_ANCORA } from "@/lib/checkout";`
-- CTA primário chama `openCheckout()` (abre Stripe Payment Link; cai no WhatsApp enquanto o
-  link não é colado). CTA secundário faz scroll para âncoras (`#oferta`, `#curriculo`, etc.).
+- Import: `import { openCheckout, PRECO, PRECO_ANCORA, PARCELAS, PARCELA_VALOR } from "@/lib/checkout";`
+- CTA primário chama `openCheckout()` — abre o link de pagamento do Asaas configurado para
+  **cartão parcelado**. O CTA secundário da oferta chama `openCheckoutPix()`, um segundo link
+  restrito a Pix/boleto à vista. Ambos caem no WhatsApp enquanto os links não são colados.
+- **Por que dois links:** um link único com `billingType: "UNDEFINED"` + `chargeType:
+  "INSTALLMENT"` permitiria parcelar NO BOLETO — o Asaas geraria 12 boletos mensais e o
+  comprador levaria o curso pagando só o primeiro. Separar restringe o parcelamento ao cartão.
+- Demais CTAs fazem scroll para âncoras (`#oferta`, `#curriculo`, etc.).
 - Âncoras das seções: hero (sem id) · `#problema` · `#caminho` (HowItWorks) · `#curriculo`
   (Inclusions) · `#calculadora` · `#sobre` (About) · `#numeros` (SocialProof) · `#para-quem`
   (Qualifications) · `#comparativo` (Comparison) · `#oferta` (Offer) · `#faq`.
@@ -188,13 +200,14 @@ Pagamento único via Stripe (Pix, cartão Visa/Master, boleto). Acesso vitalíci
 
 - Badge: `Webinar Gravado + Bônus + Atualização de Outubro` (SEM escassez falsa).
 - H2: `Torne-se Tech Provider Por Menos Que Uma Mensalidade de White Label`
-- Âncora: `De R$ 1.997` riscado → `R$ 997,90` gigante → `Pagamento único • Pix, cartão ou
-  boleto • Acesso vitalício`.
-- CTA: `Quero Ser Tech Provider` → openCheckout().
+- Âncora: `De R$ 1.997` riscado → `12x de R$ 83,16` gigante (a parcela é o número herói) →
+  `sem juros no cartão — ou R$ 997,90 à vista` → `Pagamento único • Acesso vitalício`.
+- CTA primário: `Quero Ser Tech Provider` → openCheckout() (cartão parcelado).
+  CTA secundário em texto: `Prefiro pagar à vista no Pix ou boleto` → openCheckoutPix().
 - Garantia (2 linhas, ícone escudo): `14 dias de garantia incondicional — o dobro do que a
   lei exige.` + `Garantia de aprovação: seguiu o processo e seu app não passou no App
   Review? Devolvemos tudo.`
-- Trust row: Pagamento processado pela Stripe · Nota fiscal emitida · Suporte via WhatsApp.
+- Trust row: Pagamento seguro via Asaas · Nota fiscal emitida · Suporte via WhatsApp.
 - Remover o Google Calendar/agendamento por completo.
 
 ### FAQ (src/components/sections/FAQ.tsx) — id `faq`
@@ -218,7 +231,9 @@ Pagamento único via Stripe (Pix, cartão Visa/Master, boleto). Acesso vitalíci
 7. **Funciona para agência que cuida do WhatsApp de clientes?** É o caso de uso central:
    Embedded Signup existe exatamente para o cliente conectar o número dele no SEU painel.
 8. **Como recebo o acesso?** Imediato após a confirmação do pagamento, por e-mail e
-   WhatsApp. Webinar gravado — assista no seu ritmo, quantas vezes quiser.
+   WhatsApp. Webinar gravado — assista no seu ritmo, quantas vezes quiser. No Pix a
+   confirmação é na hora; no cartão, assim que a operadora autoriza; no boleto, quando
+   o banco compensa (1 a 2 dias úteis).
 9. **E se eu não gostar?** 14 dias incondicionais. E se seguir o processo e seu app não
    for aprovado, devolvemos o valor (garantia de aprovação).
 

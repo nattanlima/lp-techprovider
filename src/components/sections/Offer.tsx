@@ -10,7 +10,16 @@ import {
     FileCheck,
 } from "lucide-react";
 import { AnimatedShinyText } from "@/components/ui/AnimatedShinyText";
-import { openCheckout, PRECO, PRECO_ANCORA } from "@/lib/checkout";
+import {
+    openCheckout,
+    openCheckoutPix,
+    PRECO,
+    PRECO_ANCORA,
+    PARCELAS,
+    PARCELA_VALOR,
+    PRECO_PIX,
+    TEM_DESCONTO_PIX,
+} from "@/lib/checkout";
 
 export const Offer = () => {
     return (
@@ -46,25 +55,37 @@ export const Offer = () => {
                         </h2>
 
                         <p className="text-xl text-text-secondary mb-14 max-w-2xl mx-auto font-medium">
-                            Pagamento único. O app é seu, os clientes são seus, as
-                            atualizações estão inclusas — nada de anuidade de R$ 2.797
-                            pra usar plataforma dos outros.
+                            Paga uma vez e o ativo é seu. O app é seu, os clientes são
+                            seus, as atualizações estão inclusas — nada de anuidade de
+                            R$ 2.797 pra usar plataforma dos outros.
                         </p>
 
                         <div className="flex flex-col items-center justify-center mb-16">
                             <div className="text-text-secondary line-through text-2xl font-medium mb-3 opacity-40">
                                 De R$ {PRECO_ANCORA}
                             </div>
+
+                            {/* Preço comunicado pela parcela — é assim que o mercado decide */}
+                            <div className="text-text-secondary text-lg font-m-bold uppercase tracking-[0.2em] mb-1">
+                                {PARCELAS}x de
+                            </div>
                             <div className="flex items-start gap-1">
                                 <span className="text-3xl font-bold text-primary mt-6">
                                     R$
                                 </span>
                                 <span className="text-[6rem] md:text-[9rem] font-m-black heading-gradient leading-none tracking-tighter">
-                                    {PRECO}
+                                    {PARCELA_VALOR}
                                 </span>
                             </div>
+                            <div className="text-text-secondary text-lg font-medium mt-4">
+                                sem juros no cartão — ou{" "}
+                                <span className="text-text-primary font-m-bold">
+                                    R$ {PRECO_PIX} à vista
+                                </span>
+                                {TEM_DESCONTO_PIX ? " no Pix" : ""}
+                            </div>
                             <div className="px-6 py-2 rounded-lg bg-primary/10 text-primary text-xs font-m-black uppercase tracking-[0.3em] mt-6">
-                                Pagamento único • Pix, cartão ou boleto • Acesso vitalício
+                                Pagamento único • Acesso vitalício
                             </div>
                         </div>
 
@@ -79,6 +100,13 @@ export const Offer = () => {
                                 </span>
                                 <ArrowRight className="h-8 w-8 relative z-10 group-hover:translate-x-2 transition-transform duration-500" />
                                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+                            </button>
+
+                            <button
+                                onClick={openCheckoutPix}
+                                className="text-text-secondary hover:text-primary text-sm font-m-bold uppercase tracking-[0.2em] transition-colors underline underline-offset-8 decoration-primary/30 hover:decoration-primary"
+                            >
+                                Prefiro pagar à vista {TEM_DESCONTO_PIX ? `— R$ ${PRECO_PIX} no Pix` : "no Pix ou boleto"}
                             </button>
 
                             {/* Garantia dupla */}
@@ -113,7 +141,7 @@ export const Offer = () => {
                             <div className="flex flex-wrap items-center gap-8 pt-10 border-t border-white/5 w-full justify-center">
                                 <div className="flex items-center gap-2 text-text-secondary text-sm font-semibold">
                                     <Lock className="h-5 w-5 text-primary" />
-                                    Pagamento processado pela Stripe
+                                    Pagamento seguro via Asaas
                                 </div>
                                 <div className="flex items-center gap-2 text-text-secondary text-sm font-semibold">
                                     <FileCheck className="h-5 w-5 text-primary" />
