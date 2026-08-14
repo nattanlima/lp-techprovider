@@ -161,13 +161,6 @@ body {
   background: linear-gradient(to bottom, var(--color-surface-light) 0%, var(--color-background) 100%);
 }
 
-/* Hide Google Calendar Floating Button Bug */
-[data-api-load-scheduling-button="true"],
-.calendar-scheduling-button-container,
-[class*="calendar-scheduling-button"],
-#google-calendar-official-container button {
-  display: none !important;
-}
 /* ========================================
    FLYING MONEY ANIMATION
    ======================================== */
