@@ -1,0 +1,16 @@
+# Segredos do Worker — modelo. NÃO commitar o .dev.vars real.
+# Em produção estes valores vão via `npx wrangler secret put <NOME>`, não neste arquivo.
+# Este .example serve só para lembrar quais existem.
+
+# Token da API do Asaas. Sandbox começa com $aact_hmlg_, produção com $aact_prod_.
+ASAAS_TOKEN=
+
+# Token do header asaas-access-token que o Asaas envia no webhook.
+# Precisa ser o MESMO valor cadastrado no webhook do painel do Asaas.
+ASAAS_WEBHOOK_TOKEN=
+
+# Chave da API do Resend (envio de e-mail).
+RESEND_API_KEY=
+
+# Segredo do widget Turnstile (o par da sitekey pública em src/lib/checkout.ts).
+TURNSTILE_SECRET=
