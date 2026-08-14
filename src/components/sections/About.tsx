@@ -124,6 +124,46 @@ export const About = () => {
                             >
                                 Prisme: app próprio aprovado no App Review, rodando na Cloud API oficial do WhatsApp.
                             </motion.p>
+
+                            {/* Evidência: parceria oficial com a Meta.
+                                Os selos têm proporções diferentes (Partner 416x256,
+                                Certified 279x111), então são normalizados pela ALTURA —
+                                mesma altura, largura automática — para ficarem coesos. */}
+                            <motion.div
+                                initial={{ opacity: 0, y: 20 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ delay: 0.9, duration: 0.6 }}
+                                className="mt-8"
+                            >
+                                <div className="text-[10px] font-m-black uppercase tracking-[0.3em] text-text-dark-secondary opacity-70 mb-4">
+                                    Parceria oficial reconhecida pela Meta
+                                </div>
+                                <div className="flex flex-wrap items-center gap-4">
+                                    <div className="flex items-center justify-center h-20 px-6 rounded-2xl bg-white border border-border-light shadow-light">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src="/badges/meta-business-partner.avif"
+                                            alt="Meta Business Partner"
+                                            width={416}
+                                            height={256}
+                                            loading="lazy"
+                                            className="h-12 w-auto"
+                                        />
+                                    </div>
+                                    <div className="flex items-center justify-center h-20 px-6 rounded-2xl bg-white border border-border-light shadow-light">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src="/badges/meta-certified.avif"
+                                            alt="Meta Certified"
+                                            width={279}
+                                            height={111}
+                                            loading="lazy"
+                                            className="h-9 w-auto"
+                                        />
+                                    </div>
+                                </div>
+                            </motion.div>
                         </motion.div>
                     </div>
                 </div>
