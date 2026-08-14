@@ -62,11 +62,21 @@ mora por atraso**, coisa diferente. Se um dia quiser repassar, é gross-up manua
 | Cartão 1x | 2,99% + R$ 0,49 | R$ 30,33 | R$ 967,57 | D+32 |
 | **Cartão 12x** | 3,99% + R$ 0,49 | R$ 40,31 | R$ 957,59 | parcela a parcela, D+32 cada |
 
-O Pix custa 0,2% contra 1,19% da Stripe — a maior vantagem do Asaas para este ticket. E o
-parcelamento sai por ~R$ 10 a mais que a venda à vista: 1% de lift na conversão já paga.
+O R$ 0,49 é taxa única por cobrança, não por parcela. O Pix custa 0,2% contra 1,19% da
+Stripe — a maior vantagem do Asaas para este ticket. E o parcelamento em 12x sai por apenas
+~R$ 10 a mais que a venda à vista: 1% de lift na conversão já paga a diferença.
 
-**Não antecipe recebíveis** a menos que o caixa exija: antecipar 12 parcelas custa mais de
-10% do valor, ficando pior que Hotmart e Kiwify.
+**Nos 3 primeiros meses** as taxas caem para R$ 0,99 (Pix/boleto), 1,99% (1x) e 2,99% (12x).
+A contagem começa na **criação do cadastro**, não na primeira venda — então abra a conta perto
+do lançamento, não com meses de antecedência, para não queimar a promoção.
+
+**Não antecipe recebíveis** a menos que o caixa exija: a antecipação de parcelado custa
+1,70% ao mês, o que leva o custo total de uma venda em 12x para cerca de 15% — pior que
+Hotmart e Kiwify. Melhor deixar o volume de Pix bancar o caixa.
+
+**Atenção ao descasamento da garantia:** a página promete 14 dias de garantia incondicional,
+mas o cartão só liquida em D+32. Um reembolso no início vai acontecer antes de o dinheiro
+entrar, e o Asaas exige saldo livre para estornar. Reserve caixa para isso.
 
 ### Criar os dois links de pagamento
 
@@ -100,10 +110,13 @@ Dá para criar os dois pelo painel também, sem código. Depois cole as URLs
 1. **Criar os dois links de pagamento** (acima) e colar as URLs em
    [`src/lib/checkout.ts`](src/lib/checkout.ts). **Enquanto estiverem vazias, todos os CTAs
    caem no WhatsApp como lista de espera** — o site funciona, mas não vende.
-2. **Abrir a conta Asaas com CNPJ** e conferir as taxas reais em `GET /v3/myAccount/fees` —
-   elas variam por conta, e o campo `discountExpiration` diz até quando vale a promoção de
-   3 meses. Conferir também se o R$ 0,49 do cartão é cobrado por venda ou por parcela: crie
-   um parcelamento no sandbox e leia o `netValue`, que é a fonte autoritativa.
+2. **Abrir a conta Asaas com CNPJ** (PJ é obrigatório para emitir NFS-e pelo Asaas e a
+   análise sai em ~2 dias úteis, contra até 7 na PF). Conferir as taxas reais em
+   `GET /v3/myAccount/fees` — elas variam por conta, e `discountExpiration` diz até quando
+   vale a promoção. Validar o líquido criando um parcelamento no sandbox e lendo `netValue`.
+   **Confirmar por escrito com o suporte que venda de curso online é aceita** — não consegui
+   verificar as listas oficiais de atividades restritas (a central de ajuda bloqueia acesso
+   automatizado), então não trate como resolvido antes de ter a resposta deles.
 3. **Webhook para liberar o acesso** — é o único componente que não roda no GitHub Pages.
    Assine **`PAYMENT_CONFIRMED` e `PAYMENT_RECEIVED`**: no Pix o fluxo vai direto para
    RECEIVED e nunca passa por CONFIRMED, enquanto no cartão o CONFIRMED chega na hora e o
@@ -113,10 +126,11 @@ Dá para criar os dois pelo painel também, sem código. Depois cole as URLs
 4. **Decidir o desconto no Pix** — a constante `PRECO_PIX` está igual ao preço cheio. Como o
    Pix custa R$ 1,99 contra ~R$ 40 do cartão em 12x, um desconto de até ~R$ 30 ainda deixa o
    Pix mais lucrativo e traz o caixa hoje em vez de ao longo de 12 meses.
-5. **Meta Pixel** — hoje reaproveita o pixel da consultoria (`996380206611800`). Decidir se
-   usa o mesmo ou um dedicado, e disparar a conversão na página `/obrigado`.
-6. **Criar a página `/obrigado`** — é o `successUrl` dos links e onde o Pixel registra a
-   conversão. Ainda não existe.
+5. **Nota fiscal** — a oferta promete "nota fiscal emitida", mas `POST /v3/paymentLinks` não
+   tem campo de NF: ou você emite à mão no painel a cada venda, ou o webhook dispara
+   `POST /v3/invoices`. Exige PJ com Inscrição Municipal homologada na prefeitura.
+6. **Meta Pixel** — hoje reaproveita o pixel da consultoria (`996380206611800`). Decidir se
+   usa o mesmo ou um dedicado. A página `/obrigado` já dispara o evento `Purchase`.
 7. **OG image própria** — hoje usa `logo_canal.png`. O compartilhamento no WhatsApp é o
    principal canal de divulgação; vale uma imagem 1200×630 desenhada.
 8. **Foto e provas** — `principal.png` e `about.png` vieram da LP de consultoria. Substituir
