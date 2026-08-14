@@ -9,12 +9,26 @@ import {
     PARCELAS,
     PARCELA_VALOR,
     PRECO,
+    TURNSTILE_SITEKEY,
     irParaCheckout,
     type CheckoutMode,
 } from "@/lib/checkout";
 
 const TEXTO_CONSENTIMENTO =
     "Aceito receber informações sobre a Formação Tech Provider por e-mail e WhatsApp.";
+
+const TURNSTILE_SRC = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+
+type TurnstileAPI = {
+    render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+    reset: (id?: string) => void;
+    remove: (id?: string) => void;
+};
+declare global {
+    interface Window {
+        turnstile?: TurnstileAPI;
+    }
+}
 
 type Campos = { nome: string; email: string; telefone: string };
 const VAZIO: Campos = { nome: "", email: "", telefone: "" };
@@ -35,12 +49,15 @@ export const CheckoutModal = () => {
     const [modo, setModo] = useState<CheckoutMode>("cartao");
     const [campos, setCampos] = useState<Campos>(VAZIO);
     const [aceite, setAceite] = useState(false);
-    const [erros, setErros] = useState<Partial<Campos>>({});
+    const [erros, setErros] = useState<Partial<Campos> & { aceite?: string; robo?: string }>({});
     const [enviando, setEnviando] = useState(false);
 
     const leadId = useRef<string>("");
     const primeiroCampo = useRef<HTMLInputElement>(null);
     const dialogo = useRef<HTMLDivElement>(null);
+    const turnstileBox = useRef<HTMLDivElement>(null);
+    const turnstileId = useRef<string | null>(null);
+    const turnstileToken = useRef<string>("");
 
     useEffect(() => {
         const abrir = (e: Event) => {
@@ -58,6 +75,50 @@ export const CheckoutModal = () => {
         primeiroCampo.current?.focus();
         return () => {
             document.body.style.overflow = "";
+        };
+    }, [aberto]);
+
+    // Turnstile: carrega o script uma vez e renderiza o widget invisível quando o
+    // modal abre. O token prova que é gente, não bot, e o Worker recusa sem ele.
+    useEffect(() => {
+        if (!aberto || !LEAD_API) return;
+
+        const render = () => {
+            if (!window.turnstile || !turnstileBox.current || turnstileId.current) return;
+            turnstileId.current = window.turnstile.render(turnstileBox.current, {
+                sitekey: TURNSTILE_SITEKEY,
+                callback: (t: string) => {
+                    turnstileToken.current = t;
+                    setErros((e) => ({ ...e, robo: undefined }));
+                },
+                "error-callback": () => {
+                    turnstileToken.current = "";
+                },
+                "expired-callback": () => {
+                    turnstileToken.current = "";
+                },
+            });
+        };
+
+        if (window.turnstile) {
+            render();
+        } else if (!document.querySelector(`script[src="${TURNSTILE_SRC}"]`)) {
+            const s = document.createElement("script");
+            s.src = TURNSTILE_SRC;
+            s.async = true;
+            s.onload = render;
+            document.head.appendChild(s);
+        } else {
+            const t = setInterval(() => window.turnstile && (clearInterval(t), render()), 200);
+            return () => clearInterval(t);
+        }
+
+        return () => {
+            if (turnstileId.current && window.turnstile) {
+                window.turnstile.remove(turnstileId.current);
+                turnstileId.current = null;
+                turnstileToken.current = "";
+            }
         };
     }, [aberto]);
 
@@ -102,10 +163,14 @@ export const CheckoutModal = () => {
     );
 
     const validar = () => {
-        const e: Partial<Campos> = {};
+        const e: typeof erros = {};
         if (campos.nome.trim().length < 3) e.nome = "Como você se chama?";
         if (!emailValido(campos.email)) e.email = "Confere esse e-mail?";
         if (!telefoneValido(campos.telefone)) e.telefone = "Precisa do DDD também";
+        // Consentimento é obrigatório de verdade: sem opt-in não há base legal
+        // (LGPD) para o e-mail e a régua de recuperação.
+        if (!aceite) e.aceite = "Precisa aceitar para continuar";
+        if (LEAD_API && !turnstileToken.current) e.robo = "Confirme que você não é um robô";
         setErros(e);
         return Object.keys(e).length === 0;
     };
@@ -124,7 +189,9 @@ export const CheckoutModal = () => {
                     telefone: campos.telefone.replace(/\D/g, ""),
                     leadId: leadId.current,
                     modo,
+                    aceite,
                     consentimento: TEXTO_CONSENTIMENTO,
+                    turnstile: turnstileToken.current,
                     utm: window.location.search,
                 }),
                 // Se o backend demorar, a venda não espera: 6s e segue.
@@ -135,6 +202,9 @@ export const CheckoutModal = () => {
                 window.location.assign(dados.checkoutUrl);
                 return;
             }
+            // Token do Turnstile é de uso único; se o back recusou, renova.
+            window.turnstile?.reset(turnstileId.current ?? undefined);
+            turnstileToken.current = "";
         } catch {
             // Backend fora do ar não pode custar uma venda de R$ 997,90.
         }
@@ -222,17 +292,32 @@ export const CheckoutModal = () => {
                             {campo("email", "Seu melhor e-mail", "email", "onde recebe o acesso", { autoComplete: "email" })}
                             {campo("telefone", "WhatsApp", "tel", "(00) 00000-0000", { autoComplete: "tel", inputMode: "numeric" })}
 
-                            <label className="flex items-start gap-3 cursor-pointer group">
-                                <input
-                                    type="checkbox"
-                                    checked={aceite}
-                                    onChange={(e) => setAceite(e.target.checked)}
-                                    className="mt-1 h-4 w-4 shrink-0 accent-primary cursor-pointer"
-                                />
-                                <span className="text-text-secondary text-xs leading-relaxed group-hover:text-text-description transition-colors">
-                                    {TEXTO_CONSENTIMENTO} Posso sair quando quiser.
-                                </span>
-                            </label>
+                            <div>
+                                <label className="flex items-start gap-3 cursor-pointer group">
+                                    <input
+                                        type="checkbox"
+                                        checked={aceite}
+                                        onChange={(e) => {
+                                            setAceite(e.target.checked);
+                                            if (e.target.checked) setErros((x) => ({ ...x, aceite: undefined }));
+                                        }}
+                                        aria-invalid={Boolean(erros.aceite)}
+                                        className="mt-1 h-4 w-4 shrink-0 accent-primary cursor-pointer"
+                                    />
+                                    <span className="text-text-secondary text-xs leading-relaxed group-hover:text-text-description transition-colors">
+                                        {TEXTO_CONSENTIMENTO} Posso sair quando quiser.
+                                    </span>
+                                </label>
+                                {erros.aceite && (
+                                    <p className="text-error text-xs mt-1.5 font-medium">{erros.aceite}</p>
+                                )}
+                            </div>
+
+                            {/* Turnstile invisível: só aparece se o Cloudflare pedir interação. */}
+                            <div ref={turnstileBox} className="flex justify-center empty:hidden" />
+                            {erros.robo && (
+                                <p className="text-error text-xs -mt-3 text-center font-medium">{erros.robo}</p>
+                            )}
 
                             <button
                                 type="submit"

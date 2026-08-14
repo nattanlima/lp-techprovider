@@ -70,6 +70,10 @@ export const TEM_DESCONTO_PIX = PRECO_PIX !== PRECO;
 // Vazio = modal desligado, e os CTAs voltam a mandar direto para o checkout.
 export const LEAD_API = "/api";
 
+// Site key do Cloudflare Turnstile (público — pode ir no bundle). O segredo fica
+// só no Worker. Sem isto o /api/lead recusa o envio (fail-closed no back).
+export const TURNSTILE_SITEKEY = "0x4AAAAAAEP6EZw2sBysSZzi";
+
 // Evento interno: os CTAs espalhados pelas seções disparam, o <CheckoutModal>
 // montado na página escuta. Evita passar callback por dez componentes.
 export const CHECKOUT_EVENT = "abrir-checkout";

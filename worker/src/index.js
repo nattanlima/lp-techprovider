@@ -2,20 +2,38 @@
  * Backend do funil da Formação Tech Provider.
  *
  * A landing page é estática (GitHub Pages) e não pode guardar a chave do Asaas.
- * Este Worker é a única peça com servidor, e faz três coisas:
+ * Este Worker é a única peça com servidor, e faz:
  *
- *   POST /api/lead      grava o lead, agenda a régua de recuperação e devolve o
- *                       link de checkout para onde o browser redireciona
- *   POST /api/webhook   recebe o Asaas, libera o acesso, cancela a régua e
- *                       manda a conversão para o Meta (server-side)
+ *   POST /api/lead      valida o Turnstile, grava o lead, cria o checkout e
+ *                       agenda a régua. Devolve o link para o browser redirecionar.
+ *   POST /api/webhook   recebe o Asaas e libera o acesso — mas só depois de
+ *                       CONFIRMAR o pagamento na API do Asaas (o corpo do webhook
+ *                       nunca é autoridade sozinho).
  *   GET  /api/health    sinal de vida
  *
- * Regra que organiza tudo: a VENDA SE COMPLETA NO WEBHOOK, nunca no redirect.
- * Se o comprador fechar a aba, o successUrl não dispara — o webhook dispara.
+ * Princípios de segurança (endurecido após pentest de 14/08/2026):
+ *   - Fail-closed: falta de segredo BLOQUEIA, nunca libera.
+ *   - O webhook é gatilho, não prova: a venda é confirmada consultando o Asaas.
+ *   - Todo dado de usuário é validado (formato, tamanho, tipo) e escapado antes
+ *     de ir para HTML de e-mail.
+ *   - /api/lead é público, então tem Turnstile + teto de tamanho.
  */
 
+const ORIGEM = "https://techprovider.prismeapp.com.br";
+
+// Preço do produto. A liberação exige que o valor pago bata com isto — com uma
+// folga para baixo que cobre um eventual desconto de Pix, mas trava a fraude de
+// "pagar R$ 5 e liberar R$ 997,90".
+const PRECO = 997.9;
+const PRECO_MINIMO = 900;
+
+// Tetos de tamanho: sem isto um bot infla cada linha do D1 com centenas de KB.
+const LIMITES = { nome: 120, email: 160, telefone: 20, utm: 512, consentimento: 400, leadId: 40 };
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 const CORS = {
-  "Access-Control-Allow-Origin": "https://techprovider.prismeapp.com.br",
+  "Access-Control-Allow-Origin": ORIGEM,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Access-Control-Max-Age": "86400",
@@ -42,9 +60,10 @@ const worker = {
         return await tratarWebhook(request, env, ctx);
       }
     } catch (err) {
-      console.error(pathname, err.stack || err.message);
-      // Nunca devolver 500 no /lead: o front tem fallback, mas um 500 aqui
-      // vira erro no console do comprador bem na hora de pagar.
+      // Loga só a mensagem, nunca o corpo (que tem PII) nem segredos.
+      console.error(pathname, err?.message || "erro");
+      // 500 no /lead viraria erro no console do comprador na hora de pagar; o
+      // front tem fallback para o link fixo, então devolvemos checkoutUrl nulo.
       return pathname === "/api/lead" ? json({ checkoutUrl: null }) : json({ erro: true }, 500);
     }
 
@@ -54,18 +73,86 @@ const worker = {
 
 export default worker;
 
+/* --------------------------------------------------------------- helpers ---- */
+
+// Comparação de tempo constante: um !== simples vaza o token byte a byte por
+// timing. Compara hashes de mesmo tamanho, então o tempo não depende do conteúdo.
+async function igualSeguro(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const enc = new TextEncoder();
+  const ha = await crypto.subtle.digest("SHA-256", enc.encode(a));
+  const hb = await crypto.subtle.digest("SHA-256", enc.encode(b));
+  const va = new Uint8Array(ha);
+  const vb = new Uint8Array(hb);
+  let diff = 0;
+  for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i];
+  return diff === 0;
+}
+
+const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+const soDigitos = (v) => String(v ?? "").replace(/\D/g, "").slice(0, 15);
+
+const escapar = (v) =>
+  String(v ?? "—").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
+
+/* --------------------------------------------------------------- turnstile ---- */
+
+async function turnstileOk(env, token, ip) {
+  // Fail-closed: sem segredo, ninguém passa.
+  if (!env.TURNSTILE_SECRET) {
+    console.error("TURNSTILE_SECRET ausente — bloqueando /api/lead");
+    return false;
+  }
+  if (!token) return false;
+  const body = new FormData();
+  body.append("secret", env.TURNSTILE_SECRET);
+  body.append("response", token);
+  if (ip) body.append("remoteip", ip);
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body,
+      signal: AbortSignal.timeout(5000),
+    });
+    const j = await r.json();
+    return j.success === true;
+  } catch {
+    return false;
+  }
+}
+
 /* ---------------------------------------------------------------- lead ---- */
 
 async function tratarLead(request, env, ctx) {
-  const dados = await request.json();
-  const { leadId, nome, email, telefone, modo = "cartao", parcial, consentimento, utm } = dados;
+  const dados = await request.json().catch(() => null);
+  if (!dados || typeof dados !== "object") return json({ erro: "payload inválido" }, 400);
 
-  if (!leadId || !email) return json({ erro: "dados incompletos" }, 400);
+  const leadId = str(dados.leadId, LIMITES.leadId);
+  const email = str(dados.email, LIMITES.email).trim().toLowerCase();
+  const nome = str(dados.nome, LIMITES.nome);
+  const telefone = soDigitos(dados.telefone);
+  const modo = dados.modo === "pix" ? "pix" : "cartao";
+  const utm = str(dados.utm, LIMITES.utm);
+  const parcial = dados.parcial === true;
+  const aceite = dados.aceite === true;
 
-  const agora = new Date().toISOString();
+  // Validação de formato antes de qualquer efeito colateral.
+  if (!UUID_RE.test(leadId)) return json({ erro: "leadId inválido" }, 400);
+  if (!EMAIL_RE.test(email)) return json({ erro: "e-mail inválido" }, 400);
+
   const ip = request.headers.get("CF-Connecting-IP") || "";
 
-  // upsert: a captura incremental chama isto várias vezes com o mesmo leadId
+  // Turnstile só no envio final (o parcial é gravação silenciosa e frequente).
+  // Sem consentimento, nada de gravar nem disparar e-mail.
+  if (!parcial) {
+    if (!aceite) return json({ erro: "consentimento obrigatório" }, 400);
+    const ok = await turnstileOk(env, dados.turnstile, ip);
+    if (!ok) return json({ erro: "verificação anti-robô falhou" }, 403);
+  }
+
+  const agora = new Date().toISOString();
+  const consentimento = aceite ? str(dados.consentimento, LIMITES.consentimento) : "";
+
   await env.DB.prepare(
     `INSERT INTO leads (id, nome, email, telefone, modo, utm, ip, consentimento, criado_em, atualizado_em)
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
@@ -73,21 +160,20 @@ async function tratarLead(request, env, ctx) {
        nome = COALESCE(NULLIF(?2, ''), nome),
        email = COALESCE(NULLIF(?3, ''), email),
        telefone = COALESCE(NULLIF(?4, ''), telefone),
+       consentimento = COALESCE(NULLIF(?8, ''), consentimento),
        atualizado_em = ?9`
   )
-    .bind(leadId, nome || "", email, telefone || "", modo, utm || "", ip, consentimento || "", agora)
+    .bind(leadId, nome, email, telefone, modo, utm, ip, consentimento, agora)
     .run();
 
-  // Parcial é só rastro de quem está preenchendo: não gera checkout nem e-mail.
+  // Parcial é só rastro de quem está preenchendo: não cria checkout nem e-mail.
   if (parcial) return json({ ok: true });
 
   const checkoutUrl = await criarCheckout(env, leadId);
-
   await env.DB.prepare(`UPDATE leads SET checkout_url = ?1 WHERE id = ?2`)
     .bind(checkoutUrl || "", leadId)
     .run();
 
-  // Nada disso pode segurar o redirect do comprador.
   ctx.waitUntil(
     Promise.allSettled([
       enviarEmailBoasVindas(env, { nome, email, checkoutUrl }),
@@ -100,163 +186,204 @@ async function tratarLead(request, env, ctx) {
 }
 
 async function criarCheckout(env, leadId) {
-  // Sem chave configurada, o front usa o link fixo — a venda continua de pé.
   if (!env.ASAAS_TOKEN) return null;
 
-  const res = await fetch(`${env.ASAAS_BASE}/checkouts`, {
-    method: "POST",
-    headers: {
-      access_token: env.ASAAS_TOKEN,
-      "Content-Type": "application/json",
-      "User-Agent": "lp-techprovider-worker",
-    },
-    body: JSON.stringify({
-      // Pix à vista e cartão parcelado convivem na mesma tela.
-      billingTypes: ["CREDIT_CARD", "PIX"],
-      chargeTypes: ["DETACHED", "INSTALLMENT"],
-      installment: { maxInstallmentCount: 12 },
-      // 24h é o teto do Asaas. Menos que isso mataria o link do e-mail de
-      // recuperação antes de a pessoa voltar.
-      minutesToExpire: 1440,
-      externalReference: leadId,
-      items: [
-        {
-          name: "Formação Tech Provider",
-          description: "Webinar gravado: do básico ao avançado na API oficial do WhatsApp",
-          quantity: 1,
-          value: 997.9,
-        },
-      ],
-      callback: {
-        successUrl: "https://techprovider.prismeapp.com.br/obrigado/",
-        cancelUrl: "https://techprovider.prismeapp.com.br/#oferta",
-        expiredUrl: "https://techprovider.prismeapp.com.br/#oferta",
+  try {
+    const res = await fetch(`${env.ASAAS_BASE}/checkouts`, {
+      method: "POST",
+      headers: {
+        access_token: env.ASAAS_TOKEN,
+        "Content-Type": "application/json",
+        "User-Agent": "lp-techprovider-worker",
       },
-      // customerData exigiria CEP e endereço, que não pedimos no modal de 3
-      // campos. O comprador preenche na tela do Asaas.
-    }),
-  });
-
-  if (!res.ok) {
-    console.error("checkout falhou", res.status, await res.text());
+      signal: AbortSignal.timeout(6000),
+      body: JSON.stringify({
+        billingTypes: ["CREDIT_CARD", "PIX"],
+        chargeTypes: ["DETACHED", "INSTALLMENT"],
+        installment: { maxInstallmentCount: 12 },
+        minutesToExpire: 1440,
+        externalReference: leadId,
+        items: [
+          {
+            name: "Formação Tech Provider",
+            description: "Webinar gravado: do básico ao avançado na API oficial do WhatsApp",
+            quantity: 1,
+            value: PRECO,
+          },
+        ],
+        callback: {
+          successUrl: `${ORIGEM}/obrigado/`,
+          cancelUrl: `${ORIGEM}/#oferta`,
+          expiredUrl: `${ORIGEM}/#oferta`,
+        },
+      }),
+    });
+    if (!res.ok) {
+      console.error("checkout falhou", res.status);
+      return null;
+    }
+    const { link, id } = await res.json();
+    await env.DB.prepare(`UPDATE leads SET checkout_id = ?1 WHERE id = ?2`).bind(id, leadId).run();
+    return link;
+  } catch (e) {
+    console.error("checkout erro", e?.message);
     return null;
   }
-  const { link, id } = await res.json();
-  await env.DB.prepare(`UPDATE leads SET checkout_id = ?1 WHERE id = ?2`).bind(id, leadId).run();
-  return link;
 }
 
 /* ------------------------------------------------------------- webhook ---- */
 
 const LIBERA_ACESSO = new Set(["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED", "CHECKOUT_PAID"]);
-const REVOGA_ACESSO = new Set([
-  "PAYMENT_REFUNDED",
-  "PAYMENT_CHARGEBACK_REQUESTED",
-  "PAYMENT_DELETED",
-]);
+const REVOGA_ACESSO = new Set(["PAYMENT_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED", "PAYMENT_DELETED"]);
 
 async function tratarWebhook(request, env, ctx) {
-  if (env.ASAAS_WEBHOOK_TOKEN) {
-    const token = request.headers.get("asaas-access-token");
-    if (token !== env.ASAAS_WEBHOOK_TOKEN) return json({ erro: "não autorizado" }, 401);
+  // Fail-closed: sem o segredo configurado, o webhook não processa NADA.
+  if (!env.ASAAS_WEBHOOK_TOKEN) {
+    console.error("ASAAS_WEBHOOK_TOKEN ausente — recusando webhook");
+    return json({ erro: "config" }, 503);
+  }
+  const token = request.headers.get("asaas-access-token") || "";
+  if (!(await igualSeguro(token, env.ASAAS_WEBHOOK_TOKEN))) {
+    return json({ erro: "não autorizado" }, 401);
   }
 
-  const evento = await request.json();
-  const { id: eventoId, event: tipo } = evento;
+  const evento = await request.json().catch(() => null);
+  const eventoId = evento?.id;
+  const tipo = evento?.event;
+  if (!evento || typeof eventoId !== "string" || !tipo) {
+    return json({ erro: "evento inválido" }, 400);
+  }
 
-  // O Asaas entrega "pelo menos uma vez": sem isto o aluno recebe o e-mail de
-  // boas-vindas três vezes.
+  // Idempotência do "pelo menos uma vez" do Asaas (não é controle de segurança —
+  // a segurança vem da confirmação out-of-band abaixo).
   const novo = await env.DB.prepare(
     `INSERT OR IGNORE INTO eventos (id, tipo, recebido_em) VALUES (?1, ?2, ?3)`
   )
     .bind(eventoId, tipo, new Date().toISOString())
     .run();
-
   if (novo.meta.changes === 0) return json({ ok: true, duplicado: true });
 
-  const pagamento = evento.payment || evento.checkout || {};
-  const ref = pagamento.externalReference || null;
-  const checkoutId = evento.checkout?.id || null;
-
-  const lead = ref
-    ? await env.DB.prepare(`SELECT * FROM leads WHERE id = ?1`).bind(ref).first()
-    : checkoutId
-      ? await env.DB.prepare(`SELECT * FROM leads WHERE checkout_id = ?1`).bind(checkoutId).first()
-      : null;
+  const pagamento = evento.payment || {};
+  const pagamentoId = pagamento.id || evento.checkout?.id || null;
+  const ref = pagamento.externalReference || evento.checkout?.externalReference || null;
 
   if (LIBERA_ACESSO.has(tipo)) {
-    // No cartão parcelado, PAYMENT_CONFIRMED chega na autorização e
-    // PAYMENT_RECEIVED só em D+32. Liberar no primeiro: ninguém espera um mês.
-    ctx.waitUntil(liberarAcesso(env, { lead, pagamento, tipo }));
+    ctx.waitUntil(liberarSeConfirmado(env, { pagamentoId, ref, tipo }));
   } else if (REVOGA_ACESSO.has(tipo)) {
-    ctx.waitUntil(revogarAcesso(env, { lead, pagamento }));
+    ctx.waitUntil(revogarAcesso(env, { ref, pagamentoId }));
   } else if (tipo === "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED") {
-    // ~15% das tentativas no Brasil. Oferecer Pix aqui costuma ser o e-mail de
-    // melhor retorno do funil inteiro.
-    ctx.waitUntil(enviarEmailCartaoRecusado(env, { lead }));
+    ctx.waitUntil(avisarCartaoRecusado(env, ref));
   }
 
-  // Responder rápido: o Asaas espera 200 em até 10 segundos.
-  return json({ ok: true });
+  return json({ ok: true }); // 200 rápido; o Asaas espera resposta em 10s
 }
 
-async function liberarAcesso(env, { lead, pagamento, tipo }) {
-  if (!lead) return console.warn("pagamento sem lead", pagamento.id);
+// O CORAÇÃO DA SEGURANÇA FINANCEIRA: o corpo do webhook é só um aviso de "olha
+// esse pagamento". A verdade vem de uma consulta AUTENTICADA à API do Asaas.
+// Assim, mesmo que alguém forje um PAYMENT_CONFIRMED, o pagamento não existe lá
+// e nada é liberado.
+async function liberarSeConfirmado(env, { pagamentoId, ref, tipo }) {
+  if (!pagamentoId || !env.ASAAS_TOKEN) {
+    console.error("liberação sem id de pagamento ou token");
+    return;
+  }
 
-  const jaLiberado = await env.DB.prepare(`SELECT liberado_em FROM leads WHERE id = ?1`)
-    .bind(lead.id)
-    .first();
-  if (jaLiberado?.liberado_em) return;
+  let pag;
+  try {
+    const r = await fetch(`${env.ASAAS_BASE}/payments/${encodeURIComponent(pagamentoId)}`, {
+      headers: { access_token: env.ASAAS_TOKEN, "User-Agent": "lp-techprovider-worker" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!r.ok) {
+      console.error("pagamento não encontrado no Asaas", r.status);
+      return; // pagamento forjado: não existe → não libera
+    }
+    pag = await r.json();
+  } catch (e) {
+    console.error("consulta de pagamento falhou", e?.message);
+    return;
+  }
+
+  // Confere status, valor e a quem pertence — tudo a partir da fonte, não do webhook.
+  const statusOk = ["CONFIRMED", "RECEIVED", "RECEIVED_IN_CASH"].includes(pag.status);
+  const valorOk = Number(pag.value) >= PRECO_MINIMO;
+  const refReal = pag.externalReference || null;
+
+  if (!statusOk || !valorOk || !refReal) {
+    console.error(`liberação recusada: status=${pag.status} value=${pag.value}`);
+    return;
+  }
+
+  const lead = await env.DB.prepare(`SELECT * FROM leads WHERE id = ?1`).bind(refReal).first();
+  if (!lead) {
+    console.error("pagamento confirmado sem lead correspondente");
+    return;
+  }
+  if (lead.liberado_em) return; // já liberado
 
   await env.DB.prepare(
     `UPDATE leads SET status = 'pago', liberado_em = ?1, pagamento_id = ?2 WHERE id = ?3`
   )
-    .bind(new Date().toISOString(), pagamento.id || "", lead.id)
+    .bind(new Date().toISOString(), pag.id, lead.id)
     .run();
 
   await Promise.allSettled([
     cancelarRegua(env, lead.id),
     enviarEmailAcesso(env, lead),
-    notificarVenda(env, { lead, pagamento }),
+    notificarVenda(env, { lead, valor: pag.value }),
   ]);
 
-  console.log(`acesso liberado: ${lead.email} (${tipo})`);
+  console.log(`acesso liberado (${tipo})`);
 }
 
-async function revogarAcesso(env, { lead }) {
+async function revogarAcesso(env, { ref, pagamentoId }) {
+  const lead = ref
+    ? await env.DB.prepare(`SELECT id FROM leads WHERE id = ?1`).bind(ref).first()
+    : pagamentoId
+      ? await env.DB.prepare(`SELECT id FROM leads WHERE pagamento_id = ?1`).bind(pagamentoId).first()
+      : null;
   if (!lead) return;
-  await env.DB.prepare(`UPDATE leads SET status = 'revogado' WHERE id = ?1`).bind(lead.id).run();
-  console.log(`acesso revogado: ${lead.email}`);
+  // Zera liberado_em também: senão o registro fica "revogado" mas com data de
+  // liberação, e a área de membros (quando existir) precisa ver o acesso caído.
+  await env.DB.prepare(`UPDATE leads SET status = 'revogado', liberado_em = NULL WHERE id = ?1`)
+    .bind(lead.id)
+    .run();
+  console.log("acesso revogado");
+}
+
+async function avisarCartaoRecusado(env, ref) {
+  if (!ref) return;
+  const lead = await env.DB.prepare(`SELECT * FROM leads WHERE id = ?1`).bind(ref).first();
+  if (lead) await enviarEmailCartaoRecusado(env, { lead });
 }
 
 /* --------------------------------------------------------------- e-mail ---- */
 
-// prismesales.com.br é o domínio já verificado no Resend (DKIM e SPF ok, região
-// sa-east-1) e com quatro meses de envio — ou seja, reputação construída. Criar
-// um domínio novo custaria três semanas de warm-up sem ganho real: é a mesma
-// empresa, e o rodapé da LP já assina Prisme Sales.
 const REMETENTE = "Nattan Lima <nattan@prismesales.com.br>";
 const RESPONDER_PARA = "nattan.lima@prismeapp.com.br";
 
 async function resend(env, caminho, corpo, idempotencyKey) {
   if (!env.RESEND_API_KEY) return null;
-  const res = await fetch(`https://api.resend.com${caminho}`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-      // O Asaas reentrega webhooks: sem isto o aluno recebe o mesmo e-mail 3x.
-      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
-    },
-    // reply_to no domínio do dia a dia: resposta de aluno não pode cair num
-    // remetente que ninguém lê.
-    body: JSON.stringify({ reply_to: RESPONDER_PARA, ...corpo }),
-  });
-  if (!res.ok) {
-    console.error("resend", res.status, await res.text());
+  try {
+    const res = await fetch(`https://api.resend.com${caminho}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
+      signal: AbortSignal.timeout(6000),
+      body: JSON.stringify({ reply_to: RESPONDER_PARA, ...corpo }),
+    });
+    if (!res.ok) {
+      console.error("resend", res.status);
+      return null;
+    }
+    return res.json();
+  } catch (e) {
+    console.error("resend erro", e?.message);
     return null;
   }
-  return res.json();
 }
 
 const layout = (titulo, corpo) => `<!doctype html>
@@ -271,11 +398,13 @@ const layout = (titulo, corpo) => `<!doctype html>
 </body></html>`;
 
 const botao = (url, texto) =>
-  `<p style="margin:24px 0"><a href="${url}" style="display:inline-block;background:#F59E0B;color:#020617;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px">${texto}</a></p>`;
+  `<p style="margin:24px 0"><a href="${escapar(url)}" style="display:inline-block;background:#F59E0B;color:#020617;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px">${escapar(texto)}</a></p>`;
+
+// primeiro nome, sempre escapado — nunca confiar no que veio do formulário.
+const primeiroNome = (nome, padrao) => escapar((nome || "").split(" ")[0] || padrao);
 
 function enviarEmailBoasVindas(env, { nome, email, checkoutUrl }) {
   if (!checkoutUrl) return null;
-  const primeiro = (nome || "").split(" ")[0] || "tudo bem";
   return resend(
     env,
     "/emails",
@@ -284,7 +413,7 @@ function enviarEmailBoasVindas(env, { nome, email, checkoutUrl }) {
       to: email,
       subject: "Seu acesso à Formação Tech Provider está a um passo",
       html: layout(
-        `${primeiro}, guardei seu lugar`,
+        `${primeiroNome(nome, "tudo bem")}, guardei seu lugar`,
         `<p>É só concluir o pagamento e o acesso é liberado automaticamente.</p>
          <p><strong>12x de R$ 83,16 sem juros</strong> no cartão, ou R$ 997,90 à vista no Pix.</p>
          ${botao(checkoutUrl, "Concluir minha inscrição")}
@@ -296,7 +425,6 @@ function enviarEmailBoasVindas(env, { nome, email, checkoutUrl }) {
 }
 
 function enviarEmailAcesso(env, lead) {
-  const primeiro = (lead.nome || "").split(" ")[0] || "tudo certo";
   return resend(
     env,
     "/emails",
@@ -305,9 +433,9 @@ function enviarEmailAcesso(env, lead) {
       to: lead.email,
       subject: "Pagamento confirmado — seu acesso está liberado",
       html: layout(
-        `${primeiro}, bem-vindo à Formação Tech Provider`,
+        `${primeiroNome(lead.nome, "tudo certo")}, bem-vindo à Formação Tech Provider`,
         `<p>Pagamento confirmado. Seu acesso está liberado e é vitalício, com todas as atualizações inclusas — incluindo a aula sobre as mudanças de tarifação da Meta de outubro.</p>
-         ${botao("https://techprovider.prismeapp.com.br/acesso/", "Começar agora")}
+         ${botao(`${ORIGEM}/acesso/`, "Começar agora")}
          <p>Qualquer coisa, é só chamar no WhatsApp. Não fica travado sozinho.</p>`
       ),
     },
@@ -316,7 +444,6 @@ function enviarEmailAcesso(env, lead) {
 }
 
 function enviarEmailCartaoRecusado(env, { lead }) {
-  if (!lead) return null;
   return resend(
     env,
     "/emails",
@@ -328,38 +455,44 @@ function enviarEmailCartaoRecusado(env, { lead }) {
         "O banco recusou a cobrança",
         `<p>Acontece bastante, e quase nunca é problema seu: costuma ser limite ou bloqueio automático do banco para compras online.</p>
          <p>O caminho mais rápido é o <strong>Pix</strong>, que cai na hora.</p>
-         ${botao(lead.checkout_url || "https://techprovider.prismeapp.com.br/#oferta", "Tentar de novo")}`
+         ${botao(lead.checkout_url || `${ORIGEM}/#oferta`, "Tentar de novo")}`
       ),
     },
     `recusado/${lead.id}`
   );
 }
 
-// Régua de recuperação sem cron: o Resend agenda, e o webhook cancela quando a
-// pessoa paga. scheduled_at aceita linguagem natural e até 30 dias à frente.
+// Régua de recuperação sem cron: o Resend agenda, o webhook cancela ao pagar.
+// Idempotency-Key por toque impede que replays agendem os mesmos e-mails de novo.
 async function agendarRegua(env, { leadId, nome, email, checkoutUrl }) {
   if (!env.RESEND_API_KEY || !checkoutUrl) return;
 
+  const nomeSeguro = primeiroNome(nome, "");
   const toques = [
-    { quando: "in 1 hour", assunto: "Ficou alguma dúvida sobre a formação?" },
-    { quando: "in 24 hours", assunto: "O que você constrói na primeira semana" },
-    { quando: "in 72 hours", assunto: "Última chamada para a turma deste mês" },
+    { id: "1h", quando: "in 1 hour", assunto: "Ficou alguma dúvida sobre a formação?" },
+    { id: "24h", quando: "in 24 hours", assunto: "O que você constrói na primeira semana" },
+    { id: "72h", quando: "in 72 hours", assunto: "Última chamada para a turma deste mês" },
   ];
 
   const ids = [];
   for (const t of toques) {
-    const r = await resend(env, "/emails", {
-      from: REMETENTE,
-      to: email,
-      subject: t.assunto,
-      scheduled_at: t.quando,
-      html: layout(
-        t.assunto,
-        `<p>Oi ${(nome || "").split(" ")[0] || ""}, vi que você começou a inscrição na Formação Tech Provider e não concluiu.</p>
-         <p>Se for dúvida, me responde este e-mail que eu tiro. Se for o momento, o link continua valendo:</p>
-         ${botao(checkoutUrl, "Retomar minha inscrição")}`
-      ),
-    });
+    const r = await resend(
+      env,
+      "/emails",
+      {
+        from: REMETENTE,
+        to: email,
+        subject: t.assunto,
+        scheduled_at: t.quando,
+        html: layout(
+          t.assunto,
+          `<p>Oi ${nomeSeguro}, vi que você começou a inscrição na Formação Tech Provider e não concluiu.</p>
+           <p>Se for dúvida, me responde este e-mail que eu tiro. Se for o momento, o link continua valendo:</p>
+           ${botao(checkoutUrl, "Retomar minha inscrição")}`
+        ),
+      },
+      `regua/${leadId}/${t.id}`
+    );
     if (r?.id) ids.push(r.id);
   }
 
@@ -373,27 +506,21 @@ async function agendarRegua(env, { leadId, nome, email, checkoutUrl }) {
 async function cancelarRegua(env, leadId) {
   const row = await env.DB.prepare(`SELECT regua_ids FROM leads WHERE id = ?1`).bind(leadId).first();
   if (!row?.regua_ids || !env.RESEND_API_KEY) return;
-
   for (const id of JSON.parse(row.regua_ids)) {
     await fetch(`https://api.resend.com/emails/${id}/cancel`, {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}` },
+      signal: AbortSignal.timeout(5000),
     }).catch(() => {});
   }
 }
 
 /* ------------------------------------------------------------ notificação ---- */
 
-// Cópia interna de cada lead. Sem isso, quem preenche o formulário e não compra
-// existiria só no D1 — e ninguém abre banco de dados para lembrar de um cliente.
-// Na caixa de entrada, dá para responder na hora.
 const INTERNO = "nattan.lima@prismeapp.com.br";
 
-const escapar = (v) =>
-  String(v ?? "—").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
-
 function notificarInterno(env, { leadId, nome, email, telefone, utm, checkoutUrl }) {
-  const fone = String(telefone || "").replace(/\D/g, "");
+  const fone = soDigitos(telefone);
   const wa = fone ? `https://wa.me/${fone.startsWith("55") ? fone : `55${fone}`}` : null;
 
   return resend(
@@ -403,12 +530,12 @@ function notificarInterno(env, { leadId, nome, email, telefone, utm, checkoutUrl
       from: REMETENTE,
       to: INTERNO,
       reply_to: email,
-      subject: `Novo lead: ${nome || email}`,
+      subject: `Novo lead: ${escapar(nome || email)}`,
       html: `<!doctype html><html lang="pt-BR"><body style="font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1a1917">
         <h2 style="margin:0 0 16px">Novo lead na Formação Tech Provider</h2>
         <table cellpadding="6" style="border-collapse:collapse;font-size:14px">
           <tr><td><strong>Nome</strong></td><td>${escapar(nome)}</td></tr>
-          <tr><td><strong>E-mail</strong></td><td><a href="mailto:${escapar(email)}">${escapar(email)}</a></td></tr>
+          <tr><td><strong>E-mail</strong></td><td>${escapar(email)}</td></tr>
           <tr><td><strong>WhatsApp</strong></td><td>${wa ? `<a href="${escapar(wa)}">${escapar(telefone)}</a>` : "—"}</td></tr>
           <tr><td><strong>Origem</strong></td><td>${escapar(utm) || "direto"}</td></tr>
           <tr><td><strong>Checkout</strong></td><td>${checkoutUrl ? `<a href="${escapar(checkoutUrl)}">abrir</a>` : "—"}</td></tr>
@@ -420,31 +547,29 @@ function notificarInterno(env, { leadId, nome, email, telefone, utm, checkoutUrl
         </p>
       </body></html>`,
     },
-    // Uma notificação por lead, mesmo se a requisição for repetida.
     `lead-interno/${leadId}`
   );
 }
 
-function notificarVenda(env, { lead, pagamento }) {
+function notificarVenda(env, { lead, valor }) {
   return resend(
     env,
     "/emails",
     {
       from: REMETENTE,
       to: INTERNO,
-      subject: `VENDA: ${lead.nome || lead.email}`,
+      subject: `VENDA: ${escapar(lead.nome || lead.email)}`,
       html: `<!doctype html><html lang="pt-BR"><body style="font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1a1917">
         <h2 style="margin:0 0 16px">Venda confirmada</h2>
         <table cellpadding="6" style="border-collapse:collapse;font-size:14px">
           <tr><td><strong>Aluno</strong></td><td>${escapar(lead.nome)}</td></tr>
           <tr><td><strong>E-mail</strong></td><td>${escapar(lead.email)}</td></tr>
           <tr><td><strong>WhatsApp</strong></td><td>${escapar(lead.telefone)}</td></tr>
-          <tr><td><strong>Valor</strong></td><td>R$ ${escapar(pagamento.value ?? "997,90")}</td></tr>
-          <tr><td><strong>Pagamento</strong></td><td>${escapar(pagamento.id)}</td></tr>
+          <tr><td><strong>Valor</strong></td><td>R$ ${escapar(valor ?? "997,90")}</td></tr>
         </table>
         <p style="color:#6b6862;font-size:13px;margin-top:20px">Acesso liberado e régua de recuperação cancelada.</p>
       </body></html>`,
     },
-    `venda-interna/${pagamento.id || lead.id}`
+    `venda-interna/${lead.id}`
   );
 }
