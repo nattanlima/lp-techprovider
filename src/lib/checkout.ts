@@ -32,12 +32,10 @@
 //     "callback": { "successUrl": "https://techprovider.prismeapp.com.br/obrigado/" }
 //   }
 //
-// ⚠️ LINKS DE SANDBOX — não vendem nada de verdade.
-// Trocar pelos links de produção (https://www.asaas.com/c/...) antes de publicar:
-// rode `node scripts/asaas-setup.mjs` com a chave $aact_prod_ e cole o resultado.
-// Enquanto estiverem vazios, os CTAs caem no WhatsApp (lista de espera).
-export const ASAAS_LINK_CARTAO = "https://sandbox.asaas.com/c/cecfmpfzlmtqkum0";
-export const ASAAS_LINK_PIX = "https://sandbox.asaas.com/c/fw7o26vqt3n61gut";
+// Links de PRODUÇÃO. São só o fallback: o fluxo normal é o Worker criar um
+// checkout via /api/lead. Estes links entram se o Worker estiver fora do ar.
+export const ASAAS_LINK_CARTAO = "https://www.asaas.com/c/2wrv3yzz702ey52s";
+export const ASAAS_LINK_PIX = "https://www.asaas.com/c/qcn5q5wb6e9rl11y";
 
 const WHATSAPP = "https://wa.me/5524992592320?text=";
 

@@ -21,7 +21,7 @@
 
   "vars": {
     // sandbox: https://api-sandbox.asaas.com/v3 · produção: https://api.asaas.com/v3
-    "ASAAS_BASE": "https://api-sandbox.asaas.com/v3"
+    "ASAAS_BASE": "https://api.asaas.com/v3"
   }
 
   // Segredos (nunca commitar) — definir com:
