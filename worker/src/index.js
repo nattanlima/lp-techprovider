@@ -264,62 +264,85 @@ async function tratarWebhook(request, env, ctx) {
   if (novo.meta.changes === 0) return json({ ok: true, duplicado: true });
 
   const pagamento = evento.payment || {};
-  const pagamentoId = pagamento.id || evento.checkout?.id || null;
-  const ref = pagamento.externalReference || evento.checkout?.externalReference || null;
+  // O elo real com o lead é o checkoutSession. O externalReference NÃO se propaga
+  // do checkout para o pagamento (vem nulo) — descoberto em teste real.
+  const checkoutId = pagamento.checkoutSession || evento.checkout?.id || null;
+  const pagamentoId = pagamento.id || null;
+  const ref = pagamento.externalReference || null;
 
   if (LIBERA_ACESSO.has(tipo)) {
-    ctx.waitUntil(liberarSeConfirmado(env, { pagamentoId, ref, tipo }));
+    ctx.waitUntil(liberarSeConfirmado(env, { pagamentoId, checkoutId, tipo }));
   } else if (REVOGA_ACESSO.has(tipo)) {
-    ctx.waitUntil(revogarAcesso(env, { ref, pagamentoId }));
+    ctx.waitUntil(revogarAcesso(env, { ref, checkoutId, pagamentoId }));
   } else if (tipo === "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED") {
-    ctx.waitUntil(avisarCartaoRecusado(env, ref));
+    ctx.waitUntil(avisarCartaoRecusado(env, { ref, checkoutId }));
   }
 
   return json({ ok: true }); // 200 rápido; o Asaas espera resposta em 10s
 }
 
-// O CORAÇÃO DA SEGURANÇA FINANCEIRA: o corpo do webhook é só um aviso de "olha
-// esse pagamento". A verdade vem de uma consulta AUTENTICADA à API do Asaas.
-// Assim, mesmo que alguém forje um PAYMENT_CONFIRMED, o pagamento não existe lá
-// e nada é liberado.
-async function liberarSeConfirmado(env, { pagamentoId, ref, tipo }) {
-  if (!pagamentoId || !env.ASAAS_TOKEN) {
-    console.error("liberação sem id de pagamento ou token");
-    return;
-  }
-
-  let pag;
+async function getAsaas(env, path) {
   try {
-    const r = await fetch(`${env.ASAAS_BASE}/payments/${encodeURIComponent(pagamentoId)}`, {
+    const r = await fetch(`${env.ASAAS_BASE}${path}`, {
       headers: { access_token: env.ASAAS_TOKEN, "User-Agent": "lp-techprovider-worker" },
       signal: AbortSignal.timeout(6000),
     });
-    if (!r.ok) {
-      console.error("pagamento não encontrado no Asaas", r.status);
-      return; // pagamento forjado: não existe → não libera
-    }
-    pag = await r.json();
+    if (!r.ok) return null;
+    return await r.json();
   } catch (e) {
-    console.error("consulta de pagamento falhou", e?.message);
+    console.error("asaas", path, e?.message);
+    return null;
+  }
+}
+
+// O CORAÇÃO DA SEGURANÇA FINANCEIRA: o corpo do webhook é só um aviso. A verdade
+// vem de consultas AUTENTICADAS à API do Asaas. Forjar um PAYMENT_CONFIRMED não
+// adianta — o pagamento não existe lá, e nada é liberado.
+async function liberarSeConfirmado(env, { pagamentoId, checkoutId, tipo }) {
+  if (!env.ASAAS_TOKEN) return;
+
+  // CHECKOUT_PAID não traz payment.id, só o checkout. O PAYMENT_CONFIRMED (que
+  // sempre chega junto) traz o pagamento — então este caminho é o principal.
+  if (!pagamentoId) return;
+
+  const pag = await getAsaas(env, `/payments/${encodeURIComponent(pagamentoId)}`);
+  if (!pag) {
+    console.error("pagamento não encontrado no Asaas"); // forjado → não existe
     return;
   }
 
-  // Confere status, valor e a quem pertence — tudo a partir da fonte, não do webhook.
   const statusOk = ["CONFIRMED", "RECEIVED", "RECEIVED_IN_CASH"].includes(pag.status);
-  const valorOk = Number(pag.value) >= PRECO_MINIMO;
-  const refReal = pag.externalReference || null;
-
-  if (!statusOk || !valorOk || !refReal) {
-    console.error(`liberação recusada: status=${pag.status} value=${pag.value}`);
+  if (!statusOk) {
+    console.error(`status recusado: ${pag.status}`);
     return;
   }
 
-  const lead = await env.DB.prepare(`SELECT * FROM leads WHERE id = ?1`).bind(refReal).first();
+  // O checkout que amarra ao lead vem da fonte, não do webhook.
+  const sessao = pag.checkoutSession || checkoutId;
+  if (!sessao) {
+    console.error("pagamento sem checkoutSession");
+    return;
+  }
+
+  // Valor total: parcelamento tem um grupo com o total; à vista é o próprio
+  // pagamento. Cada parcela isolada é uma fração — usar o grupo evita reprovar
+  // uma venda legítima parcelada.
+  let total = Number(pag.value);
+  if (pag.installment) {
+    const grupo = await getAsaas(env, `/installments/${encodeURIComponent(pag.installment)}`);
+    if (grupo) total = Number(grupo.value);
+  }
+  if (!(total >= PRECO_MINIMO)) {
+    console.error(`valor abaixo do mínimo: ${total}`);
+    return;
+  }
+
+  const lead = await env.DB.prepare(`SELECT * FROM leads WHERE checkout_id = ?1`).bind(sessao).first();
   if (!lead) {
     console.error("pagamento confirmado sem lead correspondente");
     return;
   }
-  if (lead.liberado_em) return; // já liberado
+  if (lead.liberado_em) return; // já liberado (as outras parcelas caem aqui)
 
   await env.DB.prepare(
     `UPDATE leads SET status = 'pago', liberado_em = ?1, pagamento_id = ?2 WHERE id = ?3`
@@ -330,18 +353,32 @@ async function liberarSeConfirmado(env, { pagamentoId, ref, tipo }) {
   await Promise.allSettled([
     cancelarRegua(env, lead.id),
     enviarEmailAcesso(env, lead),
-    notificarVenda(env, { lead, valor: pag.value }),
+    notificarVenda(env, { lead, valor: total }),
   ]);
 
   console.log(`acesso liberado (${tipo})`);
 }
 
-async function revogarAcesso(env, { ref, pagamentoId }) {
-  const lead = ref
-    ? await env.DB.prepare(`SELECT id FROM leads WHERE id = ?1`).bind(ref).first()
-    : pagamentoId
-      ? await env.DB.prepare(`SELECT id FROM leads WHERE pagamento_id = ?1`).bind(pagamentoId).first()
-      : null;
+// Acha o lead pelos elos possíveis: pagamento já gravado, checkout, ou o
+// externalReference (fluxo de pagamento direto, sem checkout).
+async function acharLead(env, { pagamentoId, checkoutId, ref }) {
+  if (pagamentoId) {
+    const l = await env.DB.prepare(`SELECT * FROM leads WHERE pagamento_id = ?1`).bind(pagamentoId).first();
+    if (l) return l;
+  }
+  if (checkoutId) {
+    const l = await env.DB.prepare(`SELECT * FROM leads WHERE checkout_id = ?1`).bind(checkoutId).first();
+    if (l) return l;
+  }
+  if (ref) {
+    const l = await env.DB.prepare(`SELECT * FROM leads WHERE id = ?1`).bind(ref).first();
+    if (l) return l;
+  }
+  return null;
+}
+
+async function revogarAcesso(env, { ref, checkoutId, pagamentoId }) {
+  const lead = await acharLead(env, { pagamentoId, checkoutId, ref });
   if (!lead) return;
   // Zera liberado_em também: senão o registro fica "revogado" mas com data de
   // liberação, e a área de membros (quando existir) precisa ver o acesso caído.
@@ -351,9 +388,8 @@ async function revogarAcesso(env, { ref, pagamentoId }) {
   console.log("acesso revogado");
 }
 
-async function avisarCartaoRecusado(env, ref) {
-  if (!ref) return;
-  const lead = await env.DB.prepare(`SELECT * FROM leads WHERE id = ?1`).bind(ref).first();
+async function avisarCartaoRecusado(env, { ref, checkoutId }) {
+  const lead = await acharLead(env, { checkoutId, ref });
   if (lead) await enviarEmailCartaoRecusado(env, { lead });
 }
 
