@@ -78,7 +78,7 @@ export const FAQ = () => {
         },
         {
             question: "E se eu não gostar?",
-            answer: "São 14 dias de garantia incondicional, o dobro do que a lei exige. E tem mais: se você seguir o processo e mesmo assim seu app não for aprovado pela Meta, devolvemos o valor. O risco é meu, não seu."
+            answer: "São 14 dias de garantia incondicional, o dobro do que a lei exige. Se não gostar, devolvemos o valor. O risco é meu, não seu."
         }
     ];
 

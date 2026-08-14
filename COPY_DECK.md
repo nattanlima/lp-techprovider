@@ -62,8 +62,8 @@ Mastercard passam de 12x; as demais bandeiras param aí, e a promessa quebraria)
   sobre API não oficial (risco de banimento); plataformas white label custam R$ 1.997–2.797
   POR ANO e o "dono" nunca é dono do app; comunidades cobram anuidade. Aqui: pagamento único,
   caminho oficial, você é dono do app.
-- Garantia: 14 dias incondicionais (o dobro do mínimo legal) + condicional: seguiu o processo
-  e seu app não foi aprovado pela Meta → devolvemos o valor.
+- Garantia: 14 dias incondicionais (o dobro do mínimo legal). NÃO prometer garantia de
+  aprovação do app (decisão do dono, removida do site).
 
 ## Mecânica de CTA (todas as seções)
 
@@ -204,9 +204,8 @@ Mastercard passam de 12x; as demais bandeiras param aí, e a promessa quebraria)
   `sem juros no cartão — ou R$ 997,90 à vista` → `Pagamento único • Acesso vitalício`.
 - CTA primário: `Quero Ser Tech Provider` → openCheckout() (cartão parcelado).
   CTA secundário em texto: `Prefiro pagar à vista no Pix ou boleto` → openCheckoutPix().
-- Garantia (2 linhas, ícone escudo): `14 dias de garantia incondicional — o dobro do que a
-  lei exige.` + `Garantia de aprovação: seguiu o processo e seu app não passou no App
-  Review? Devolvemos tudo.`
+- Garantia (1 linha, ícone escudo): `14 dias de garantia incondicional, o dobro do que a
+  lei exige. Se não gostar, devolvemos o valor.`
 - Trust row: Pagamento seguro via Asaas · Nota fiscal emitida · Suporte via WhatsApp.
 - Remover o Google Calendar/agendamento por completo.
 
@@ -234,8 +233,8 @@ Mastercard passam de 12x; as demais bandeiras param aí, e a promessa quebraria)
    WhatsApp. Webinar gravado — assista no seu ritmo, quantas vezes quiser. No Pix a
    confirmação é na hora; no cartão, assim que a operadora autoriza; no boleto, quando
    o banco compensa (1 a 2 dias úteis).
-9. **E se eu não gostar?** 14 dias incondicionais. E se seguir o processo e seu app não
-   for aprovado, devolvemos o valor (garantia de aprovação).
+9. **E se eu não gostar?** 14 dias incondicionais. Se não gostar, devolvemos o valor. O
+   risco é meu, não seu.
 
 ### Header (src/components/layout/Header.tsx)
 

@@ -150,7 +150,7 @@ const JSON_LD = {
           name: "Existe garantia?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "São 14 dias de garantia incondicional, o dobro do mínimo legal. Além disso, se o aluno seguir o processo e o app não for aprovado pela Meta, o valor é devolvido.",
+            text: "São 14 dias de garantia incondicional, o dobro do mínimo legal. Se não gostar, o valor é devolvido.",
           },
         },
       ],

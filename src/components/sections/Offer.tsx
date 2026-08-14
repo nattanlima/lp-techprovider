@@ -118,32 +118,20 @@ export const Offer = () => {
                                 Prefiro pagar à vista {TEM_DESCONTO_PIX ? `· R$ ${PRECO_PIX} no Pix` : "no Pix ou boleto"}
                             </button>
 
-                            {/* Garantia dupla */}
+                            {/* Garantia */}
                             <motion.div
                                 initial={{ opacity: 0, y: 20 }}
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true }}
-                                className="w-full max-w-2xl p-6 md:p-8 rounded-2xl bg-primary/5 border border-primary/15 text-left flex flex-col gap-4"
+                                className="w-full max-w-2xl p-6 md:p-8 rounded-2xl bg-primary/5 border border-primary/15 text-left flex items-start gap-4"
                             >
-                                <div className="flex items-start gap-4">
-                                    <ShieldCheck className="h-6 w-6 text-primary shrink-0 mt-0.5" />
-                                    <p className="text-text-secondary text-sm md:text-base font-medium">
-                                        <span className="text-text-primary font-m-bold">
-                                            14 dias de garantia incondicional
-                                        </span>
-                                        , o dobro do que a lei exige.
-                                    </p>
-                                </div>
-                                <div className="flex items-start gap-4">
-                                    <ShieldCheck className="h-6 w-6 text-primary shrink-0 mt-0.5" />
-                                    <p className="text-text-secondary text-sm md:text-base font-medium">
-                                        <span className="text-text-primary font-m-bold">
-                                            Garantia de aprovação:
-                                        </span>{" "}
-                                        seguiu o processo e seu app não passou no App
-                                        Review? Devolvemos tudo.
-                                    </p>
-                                </div>
+                                <ShieldCheck className="h-6 w-6 text-primary shrink-0 mt-0.5" />
+                                <p className="text-text-secondary text-sm md:text-base font-medium">
+                                    <span className="text-text-primary font-m-bold">
+                                        14 dias de garantia incondicional
+                                    </span>
+                                    , o dobro do que a lei exige. Se não gostar, devolvemos o valor.
+                                </p>
                             </motion.div>
 
                             {/* Trust row */}
