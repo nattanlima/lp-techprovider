@@ -552,22 +552,32 @@ function notificarInterno(env, { leadId, nome, email, telefone, utm, checkoutUrl
 }
 
 function notificarVenda(env, { lead, valor }) {
+  const fone = soDigitos(lead.telefone);
+  const wa = fone
+    ? `https://wa.me/${fone.startsWith("55") ? fone : `55${fone}`}?text=${encodeURIComponent(
+        `Olá ${(lead.nome || "").split(" ")[0]}! Aqui é o Nattan. Vi que você entrou na Formação Tech Provider — bem-vindo! Já está com o acesso?`
+      )}`
+    : null;
+
   return resend(
     env,
     "/emails",
     {
       from: REMETENTE,
       to: INTERNO,
-      subject: `VENDA: ${escapar(lead.nome || lead.email)}`,
+      reply_to: lead.email,
+      subject: `VENDA — fale com ${escapar(lead.nome || lead.email)}`,
       html: `<!doctype html><html lang="pt-BR"><body style="font-family:-apple-system,'Segoe UI',Arial,sans-serif;color:#1a1917">
-        <h2 style="margin:0 0 16px">Venda confirmada</h2>
+        <h2 style="margin:0 0 8px">Venda confirmada 🎉</h2>
+        <p style="margin:0 0 20px;color:#1a7f4b;font-weight:600">Entre em contato com o aluno para dar as boas-vindas e garantir que o acesso chegou.</p>
         <table cellpadding="6" style="border-collapse:collapse;font-size:14px">
           <tr><td><strong>Aluno</strong></td><td>${escapar(lead.nome)}</td></tr>
-          <tr><td><strong>E-mail</strong></td><td>${escapar(lead.email)}</td></tr>
-          <tr><td><strong>WhatsApp</strong></td><td>${escapar(lead.telefone)}</td></tr>
+          <tr><td><strong>E-mail</strong></td><td><a href="mailto:${escapar(lead.email)}">${escapar(lead.email)}</a></td></tr>
+          <tr><td><strong>WhatsApp</strong></td><td>${wa ? `<a href="${escapar(wa)}">${escapar(lead.telefone)}</a>` : escapar(lead.telefone) || "—"}</td></tr>
           <tr><td><strong>Valor</strong></td><td>R$ ${escapar(valor ?? "997,90")}</td></tr>
         </table>
-        <p style="color:#6b6862;font-size:13px;margin-top:20px">Acesso liberado e régua de recuperação cancelada.</p>
+        ${wa ? `<p style="margin:24px 0"><a href="${escapar(wa)}" style="display:inline-block;background:#25D366;color:#fff;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px">Chamar no WhatsApp</a></p>` : ""}
+        <p style="color:#6b6862;font-size:13px;margin-top:8px">O aluno já recebeu o e-mail de acesso automaticamente. A régua de recuperação foi cancelada.</p>
       </body></html>`,
     },
     `venda-interna/${lead.id}`
