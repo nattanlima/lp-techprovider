@@ -38,7 +38,8 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [
       {
-        url: "/og-image.png",
+        // ?v=1: chave de cache nova (o Cloudflare tinha cacheado 404 da URL sem query)
+        url: "/og-image.png?v=1",
         width: 1200,
         height: 630,
         alt: "Formação Tech Provider: crie seu app na Meta e venda a API oficial do WhatsApp",
@@ -46,13 +47,13 @@ export const metadata: Metadata = {
     ],
   },
 
-  // Twitter Card — mesma imagem (summary_large_image).
+  // Twitter Card, mesma imagem (summary_large_image).
   twitter: {
     card: "summary_large_image",
     title: "Formação Tech Provider com Nattan Lima",
     description:
       "Crie seu próprio app na Meta e transacione mensagens de WhatsApp suas e de clientes pela API oficial.",
-    images: ["/og-image.png"],
+    images: ["/og-image.png?v=1"],
   },
 };
 
