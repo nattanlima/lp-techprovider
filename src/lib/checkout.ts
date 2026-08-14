@@ -68,7 +68,7 @@ export const TEM_DESCONTO_PIX = PRECO_PIX !== PRECO;
 
 // Endpoint de captura de lead (Cloudflare Worker no mesmo hostname, via proxy).
 // Vazio = modal desligado, e os CTAs voltam a mandar direto para o checkout.
-export const LEAD_API = "";
+export const LEAD_API = "/api";
 
 // Evento interno: os CTAs espalhados pelas seções disparam, o <CheckoutModal>
 // montado na página escuta. Evita passar callback por dez componentes.

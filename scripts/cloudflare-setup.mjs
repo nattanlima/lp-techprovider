@@ -81,28 +81,40 @@ if (!verifica.ok) {
 }
 console.log(verde(`   válido · status ${verifica.body.result?.status}`));
 
-/* --------------------------------------------------------------- conta */
+/* ---------------------------------------------------------- zona e conta */
 
-linha("2. Conta");
-const contas = await cf("/accounts");
-if (!contas.ok || !contas.body.result?.length) {
-  console.error(vermelho("   nenhuma conta acessível — falta a permissão Account Settings: Read"));
-  process.exit(1);
-}
-const conta = contas.body.result[0];
-console.log(`   ${conta.name}`);
-console.log(`   id: ${conta.id}`);
-
-/* ---------------------------------------------------------------- zona */
-
-linha("3. Zona e DNS");
+// A conta certa é a DONA da zona, não a primeira da lista. Este token enxerga
+// mais de uma conta, e criar o Worker na errada colocaria a infraestrutura do
+// curso na conta de outra pessoa.
+linha("2. Zona e conta");
 const zonas = await cf(`/zones?name=${ZONA}`);
 const zona = zonas.body.result?.[0];
 if (!zona) {
-  console.error(vermelho(`   zona ${ZONA} não encontrada nesta conta/token`));
+  console.error(vermelho(`   zona ${ZONA} não encontrada — verifique o escopo do token`));
   process.exit(1);
 }
-console.log(`   ${zona.name} · ${zona.status} · id ${zona.id}`);
+console.log(`   zona: ${zona.name} · ${zona.status}`);
+console.log(`   id:   ${zona.id}`);
+
+const conta = { id: zona.account?.id, name: zona.account?.name };
+if (!conta.id) {
+  console.error(vermelho("   não consegui identificar a conta dona da zona"));
+  process.exit(1);
+}
+console.log(`\n   conta dona: ${conta.name}`);
+console.log(`   id:         ${conta.id}`);
+
+const todas = await cf("/accounts");
+const outras = (todas.body.result ?? []).filter((a) => a.id !== conta.id);
+if (outras.length) {
+  console.log(amarelo(`\n   Atenção: o token também alcança ${outras.length} outra(s) conta(s):`));
+  outras.forEach((a) => console.log(amarelo(`     · ${a.name}`)));
+  console.log(amarelo(`   Nada será criado nelas — só na conta dona de ${ZONA}.`));
+}
+
+/* ----------------------------------------------------------------- DNS */
+
+linha("3. DNS");
 
 const registros = await cf(`/zones/${zona.id}/dns_records?name=${HOST}`);
 const registro = registros.body.result?.[0];

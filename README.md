@@ -152,8 +152,8 @@ deixar rastro. Por isso existe um modal de três campos antes.
 - **[`worker/src/index.js`](worker/src/index.js)** — grava no D1, cria o checkout, agenda a
   régua no Resend e trata o webhook.
 
-**Está desligado.** `LEAD_API = ""` em [`checkout.ts`](src/lib/checkout.ts) faz os CTAs irem
-direto ao checkout, como hoje. Para ligar depois do deploy: `LEAD_API = "/api"`.
+**Está no ar** (`LEAD_API = "/api"` em [`checkout.ts`](src/lib/checkout.ts)). Para desligar e
+voltar a mandar direto ao checkout, basta esvaziar essa constante.
 
 ### E-mail (Resend)
 
@@ -170,21 +170,43 @@ lista suja passaria despercebida até a conta ser suspensa (o limite é 4% de bo
 
 `node scripts/resend-auditoria.mjs` mostra domínios, registros DNS e o que falta.
 
-### Subir o Worker
+### Infraestrutura provisionada (14/08/2026)
+
+| Peça | Estado |
+|---|---|
+| Worker `techprovider-api` | no ar em `techprovider.prismeapp.com.br/api/*` |
+| Banco D1 `techprovider` | `d57824e8-04fd-4ec5-9662-a36903037000` |
+| DNS `techprovider` | CNAME → `nattanlima.github.io`, **com proxy** |
+| Segredos | `ASAAS_TOKEN` (sandbox), `RESEND_API_KEY`, `ASAAS_WEBHOOK_TOKEN` |
+| Webhook no Asaas | registrado no sandbox, 6 eventos |
+
+Conta Cloudflare: **Nattanslima@gmail.com** (`993a5a69...`). O token enxerga também a conta do
+PitStopShop, então o script resolve a conta pela **dona da zona**, nunca pela primeira da
+lista — do contrário a infraestrutura do curso iria para a conta errada.
+
+O proxy no DNS é o que permite o Worker responder em `/api/*` no mesmo hostname da LP: sem
+CORS e com o cookie do Pixel first-party. Custo zero — o free dá 100 mil requisições por dia.
+Os leads vão para **D1, nunca KV**: o free do KV só permite mil escritas diárias e a captura
+incremental faz duas por lead.
 
 ```bash
-cd worker
-npx wrangler d1 create techprovider          # cole o id em wrangler.jsonc
-npx wrangler d1 execute techprovider --remote --file=schema.sql
-npx wrangler secret put ASAAS_TOKEN          # e RESEND_API_KEY, META_CAPI_TOKEN...
-npx wrangler deploy
+node scripts/cloudflare-setup.mjs             # diagnóstico, não altera nada
+node scripts/cloudflare-setup.mjs --aplicar   # cria o que faltar
+cd worker && npx wrangler deploy              # redeploy do Worker
 ```
 
-A rota `techprovider.prismeapp.com.br/api/*` exige o domínio com **proxy da Cloudflare**
-(nuvem laranja) apontando para o GitHub Pages. Vale a pena: no mesmo hostname não há CORS e o
-cookie do Pixel continua first-party. Custo zero — o free do Workers dá 100 mil requisições
-por dia. Use **D1, nunca KV**, para os leads: o free do KV só permite mil escritas diárias e a
-captura incremental faz duas por lead.
+Testado ponta a ponta em 14/08: lead gravado no D1, checkout criado no Asaas, régua agendada
+no Resend, webhook liberando o acesso (`status: pago`), evento registrado para idempotência e
+o endpoint recusando requisição sem token (401).
+
+### Falta para vender de verdade
+
+1. Trocar `ASAAS_BASE` em [`worker/wrangler.jsonc`](worker/wrangler.jsonc) para
+   `https://api.asaas.com/v3` e regravar `ASAAS_TOKEN` com a chave `$aact_prod_`.
+2. Registrar o webhook na conta de produção do Asaas (o atual aponta para o sandbox).
+3. `META_PIXEL_ID` e `META_CAPI_TOKEN` — sem eles o `Purchase` server-side não sai.
+4. Turnstile no formulário, antes de expor o `/api/lead` ao tráfego real.
+5. Webhook de bounce e spam no Resend.
 
 ### Personalização do checkout
 
