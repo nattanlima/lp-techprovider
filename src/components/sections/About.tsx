@@ -143,7 +143,7 @@ export const About = () => {
                                     <div className="flex items-center justify-center h-20 px-6 rounded-2xl bg-white border border-border-light shadow-light">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
-                                            src="/badges/meta-business-partner.avif"
+                                            src="/badges/meta-business-partner.avif?v=1"
                                             alt="Meta Business Partner"
                                             width={416}
                                             height={256}
@@ -154,7 +154,7 @@ export const About = () => {
                                     <div className="flex items-center justify-center h-20 px-6 rounded-2xl bg-white border border-border-light shadow-light">
                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                         <img
-                                            src="/badges/meta-certified.avif"
+                                            src="/badges/meta-certified.avif?v=1"
                                             alt="Meta Certified"
                                             width={279}
                                             height={111}
