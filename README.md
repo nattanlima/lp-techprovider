@@ -78,7 +78,25 @@ Hotmart e Kiwify. Melhor deixar o volume de Pix bancar o caixa.
 mas o cartão só liquida em D+32. Um reembolso no início vai acontecer antes de o dinheiro
 entrar, e o Asaas exige saldo livre para estornar. Reserve caixa para isso.
 
-### Criar os dois links de pagamento
+### Sandbox: setup automático
+
+```bash
+# .env.local (já ignorado pelo git)
+ASAAS_TOKEN=$aact_hmlg_...          # sandbox.asaas.com → Configurações → Integrações
+WEBHOOK_URL=https://webhook.site/...  # opcional
+
+node scripts/asaas-setup.mjs
+```
+
+O script confere as taxas reais da conta, cria o cliente de teste, mede o `netValue` de uma
+venda em 12x (respondendo com número se o R$ 0,49 é por venda ou por parcela), cria os dois
+links de pagamento e registra o webhook. No fim imprime as duas linhas para colar em
+[`src/lib/checkout.ts`](src/lib/checkout.ts). Ele recusa chave de produção de propósito.
+
+Cartões do sandbox: **4444 4444 4444 4444** aprova, **5184 0197 4037 3151** recusa. Pix e
+boleto se confirmam à mão no painel.
+
+### Criar os dois links de pagamento (manualmente)
 
 São dois de propósito. Um link único com `billingType: "UNDEFINED"` + `chargeType:
 "INSTALLMENT"` deixaria o comprador **parcelar no boleto** — o Asaas geraria 12 boletos e ele
