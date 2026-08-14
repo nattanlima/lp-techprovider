@@ -7,7 +7,8 @@ de WhatsApp — próprias e de clientes — pela Cloud API oficial.
 Construída sobre a base da LP de consultoria (`nattanlima/lpconsultoria-nattan` /
 mentoria.prismeapp.com.br), preservando o design system dourado sobre fundo escuro.
 
-- **Domínio previsto:** `techprovider.prismeapp.com.br` (ver `public/CNAME`)
+- **No ar:** https://techprovider.prismeapp.com.br (GitHub Pages + proxy Cloudflare, HTTPS forçado)
+- **Repositório:** github.com/nattanlima/lp-techprovider — push na `main` publica via Actions
 - **Stack:** Next.js 16 (App Router, `output: 'export'`), Tailwind v4, framer-motion, lucide-react
 - **Deploy:** GitHub Pages via `.github/workflows/nextjs.yml` (push na `main` publica)
 
