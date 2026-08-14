@@ -397,6 +397,9 @@ async function avisarCartaoRecusado(env, { ref, checkoutId }) {
 
 const REMETENTE = "Nattan Lima <nattan@prismesales.com.br>";
 const RESPONDER_PARA = "nattan.lima@prismeapp.com.br";
+const WHATSAPP_SUPORTE =
+  "https://wa.me/5524992592320?text=" +
+  encodeURIComponent("Acabei de comprar a Formação Tech Provider!");
 
 async function resend(env, caminho, corpo, idempotencyKey) {
   if (!env.RESEND_API_KEY) return null;
@@ -460,6 +463,9 @@ function enviarEmailBoasVindas(env, { nome, email, checkoutUrl }) {
   );
 }
 
+// Entrega é feita por fora (manual): o e-mail confirma o pagamento e avisa que o
+// acesso chega pelo WhatsApp/e-mail. Nada de link para área de membros — não há.
+// O Nattan recebe em paralelo o e-mail "fale com o aluno" e envia o acesso.
 function enviarEmailAcesso(env, lead) {
   return resend(
     env,
@@ -467,12 +473,13 @@ function enviarEmailAcesso(env, lead) {
     {
       from: REMETENTE,
       to: lead.email,
-      subject: "Pagamento confirmado — seu acesso está liberado",
+      subject: "Pagamento confirmado — bem-vindo à Formação Tech Provider",
       html: layout(
-        `${primeiroNome(lead.nome, "tudo certo")}, bem-vindo à Formação Tech Provider`,
-        `<p>Pagamento confirmado. Seu acesso está liberado e é vitalício, com todas as atualizações inclusas — incluindo a aula sobre as mudanças de tarifação da Meta de outubro.</p>
-         ${botao(`${ORIGEM}/acesso/`, "Começar agora")}
-         <p>Qualquer coisa, é só chamar no WhatsApp. Não fica travado sozinho.</p>`
+        `${primeiroNome(lead.nome, "tudo certo")}, seu pagamento foi confirmado`,
+        `<p>Bem-vindo à <strong>Formação Tech Provider</strong>. Seu acesso é vitalício, com todas as atualizações inclusas — incluindo a aula sobre as mudanças de tarifação da Meta de outubro.</p>
+         <p>Em instantes eu te envio o acesso completo <strong>por aqui e pelo WhatsApp</strong>. É só ficar de olho.</p>
+         ${botao(WHATSAPP_SUPORTE, "Falar comigo no WhatsApp")}
+         <p style="color:#6b6862;font-size:13px">Se preferir, é só responder este e-mail que eu te respondo direto.</p>`
       ),
     },
     `acesso/${lead.pagamento_id || lead.id}`

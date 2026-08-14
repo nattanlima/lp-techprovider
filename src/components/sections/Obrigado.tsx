@@ -60,20 +60,20 @@ export const Obrigado = () => {
                     transition={{ duration: 0.6, delay: 0.2 }}
                     className="text-xl text-text-secondary mb-12 font-medium"
                 >
-                    Assim que o pagamento for confirmado, seu acesso à Formação Tech Provider é liberado automaticamente.
+                    Assim que o pagamento for confirmado, eu te envio o acesso à Formação Tech Provider por e-mail e WhatsApp.
                 </motion.p>
 
                 <div className="flex flex-col gap-4 mb-12">
                     <Passo
                         icon={Mail}
-                        title="O acesso chega no seu e-mail"
+                        title="Você recebe um e-mail de confirmação"
                         description="No cartão e no Pix a confirmação costuma sair em minutos. No boleto, só quando o banco compensa — 1 a 2 dias úteis. Confira também a caixa de spam e a aba de promoções."
                         delay={0.3}
                     />
                     <Passo
                         icon={MessageCircle}
-                        title="E também no WhatsApp"
-                        description="Mando o link de acesso e o convite da comunidade de alunos pelo número que você cadastrou na compra."
+                        title="O acesso chega pelo WhatsApp"
+                        description="Eu te mando o acesso completo pelo número que você cadastrou na compra. Fica de olho que é rapidinho."
                         delay={0.4}
                     />
                     <Passo
