@@ -52,7 +52,6 @@ export const Footer = () => {
                         Conheça o ecossistema Prisme:{" "}
                         <a href="https://www.prismesales.com.br/" className="underline hover:text-primary transition-colors">Prisme Sales</a>{" · "}
                         <a href="https://chatbot.prismeapp.com.br/" className="underline hover:text-primary transition-colors">Chatbot Omnichannel</a>{" · "}
-                        <a href="https://coex.prismeapp.com.br/" className="underline hover:text-primary transition-colors">API Oficial + Coex</a>{" · "}
                         <a href="https://performance.prismeapp.com.br/" className="underline hover:text-primary transition-colors">Tráfego Pago</a>{" · "}
                         <a href="https://mentoria.prismeapp.com.br/" className="underline hover:text-primary transition-colors">Consultoria com Nattan Lima</a>
                     </p>
